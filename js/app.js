@@ -1392,6 +1392,7 @@
   /* ---------- Keuangan ---------- */
   async function isiKeuangan(el) {
     el.innerHTML = `<div class="salam"><div><h1>Honor & plafon</h1><p>Rekap honor pengawas dan plafon cetak.</p></div></div>
+      <div id="kAnggaran"></div>
       <div id="kIsi"><div class="kartu">Memuat rekap…</div></div>
       <section class="kartu" style="margin-top:14px"><h2>Plafon dan harga lembar</h2>
         <form class="formulir" id="fPlafon" novalidate>
@@ -1408,6 +1409,36 @@
         S.config = cfg; pesan('Plafon tersimpan.');
       } catch (x) { /* pesan sudah tampil */ }
     };
+    const gambarAnggaran = a => {
+      const box = $('#kAnggaran'); if (!box) return;
+      if (!a || a.status === 'Belum ada' || a.status === 'Draf') { box.innerHTML = ''; return; }
+      const label = { Diajukan: 'Menunggu keputusan Anda', Disetujui: 'Disetujui · siap terbit', Ditolak: 'Ditolak', Terbit: 'Sudah terbit' }[a.status] || a.status;
+      const warna = { Diajukan: 'kuning', Disetujui: 'hijau', Terbit: 'hijau', Ditolak: 'merah' }[a.status] || 'kuning';
+      box.innerHTML = `<section class="kartu" style="margin-bottom:14px"><h2>Anggaran pengawas</h2>
+        <div class="pita ${warna}"><span>${esc(label)}</span></div>
+        <p>${a.orang_hari} orang-hari · biaya ${rp(a.biaya)}${a.plafon ? ' · plafon ' + rp(a.plafon) : ''}</p>
+        ${a.catatan ? `<p class="petunjuk">Catatan: ${esc(a.catatan)}</p>` : ''}
+        ${a.status === 'Diajukan' ? `<div class="baris-tombol"><button class="btn utama" type="button" data-anggaran="setuju">Setujui</button>
+          <button class="btn" type="button" data-anggaran="tolak">Tolak</button></div>` : ''}</section>`;
+      $$('[data-anggaran]').forEach(b => b.onclick = () => {
+        const aksi = b.dataset.anggaran;
+        modal(aksi === 'setuju' ? 'Setujui anggaran pengawas' : 'Tolak anggaran pengawas', `<form class="formulir" id="fAng" novalidate>
+          <label>Catatan${aksi === 'tolak' ? ' (wajib)' : ' (opsional)'}<textarea name="cat" rows="3"></textarea></label>
+          <p class="pesan-error" id="errAng" hidden></p>
+          <div class="baris-tombol"><button class="btn utama" type="submit">Kirim keputusan</button></div></form>`, (w, tutup) => {
+          w.querySelector('#fAng').onsubmit = async e => {
+            e.preventDefault();
+            const cat = e.target.cat.value.trim();
+            const er = w.querySelector('#errAng');
+            if (aksi === 'tolak' && !cat) { er.textContent = 'Alasan wajib diisi.'; er.hidden = false; return; }
+            try { await kerjakan(() => API.tulis('pengawas.putuskanAnggaran', { aksi, catatan: cat })); tutup(); pesan('Keputusan tersimpan.'); muatAnggaran(); }
+            catch (x) { er.textContent = x.message; er.hidden = false; }
+          };
+        });
+      });
+    };
+    const muatAnggaran = async () => { try { gambarAnggaran(await API.baca('pengawas.anggaran', {}, gambarAnggaran)); } catch (x) { /* kartu opsional */ } };
+    muatAnggaran();
     try {
       const d = await API.baca('pengawas.rekapHonor', {}, d2 => gambarHonor(d2));
       gambarHonor(d);
@@ -1427,7 +1458,7 @@
         ${d.belum_presensi ? `<p class="petunjuk" style="color:var(--merah)">${d.belum_presensi} ruang-sesi belum ada presensi atau hadir manual.</p>` : ''}
         ${d.tanpa_tarif.length ? `<p class="petunjuk" style="color:var(--merah)">Tarif PPh belum diisi: ${esc(d.tanpa_tarif.join(', '))}. Pilih 0%, 5%, atau 15% (0% bila tidak kena pajak).</p>` : ''}
         <div class="tabel-wrap"><table><thead><tr><th>Nama</th><th class="angka-kanan">Hari dibayar</th><th class="angka-kanan">Kotor</th><th>Tarif PPh</th><th class="angka-kanan">PPh</th></tr></thead><tbody>
-          ${d.rinci.map(x => `<tr><td>${esc(x.nama)}</td><td class="angka-kanan">${x.hari}</td><td class="angka-kanan">${rp(x.kotor)}</td>
+          ${d.rinci.map(x => `<tr><td>${esc(x.nama)}</td><td class="angka-kanan">${x.hari_bayar}</td><td class="angka-kanan">${rp(x.kotor)}</td>
             <td><label class="sr" for="t-${esc(x.nama)}">Tarif PPh ${esc(x.nama)}</label>
               <select id="t-${esc(x.nama)}" data-pph="${esc(x.nama)}" ${fin ? 'disabled' : ''}>
                 ${['', '0', '5', '15'].map(v => `<option value="${v}" ${String(x.tarif_pph) === v ? 'selected' : ''}>${v === '' ? '— pilih —' : v + '%'}</option>`).join('')}

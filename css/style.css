@@ -109,6 +109,9 @@ td.angka-kanan, th.angka-kanan { text-align: right; font-variant-numeric: tabula
 .formulir textarea { min-height: 88px; resize: vertical; }
 .formulir .pesan-error { color: var(--merah); font-size: 14px; font-weight: 700; }
 .formulir .petunjuk { color: var(--teks-2); font-size: 14px; font-weight: 500; }
+/* Kotak centang di dalam dialog: ukuran wajar, sejajar dengan label (bukan kotak lebar penuh). */
+.formulir input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; padding: 0; margin-top: 3px; accent-color: var(--biru); flex: none; }
+.formulir label.cek, .formulir label.baris-tombol { display: flex; flex-wrap: nowrap; gap: 10px; align-items: flex-start; }
 .kode-besar { font-size: 34px; letter-spacing: .18em; font-weight: 800; font-family: ui-monospace, Consolas, monospace; color: var(--navy); text-align: center; padding: 14px; background: var(--latar); border-radius: 14px; border: 2px dashed var(--biru); }
 
 .pesan { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--teks); color: var(--latar); padding: 12px 18px; border-radius: 12px; font-weight: 600; z-index: 80; max-width: min(92vw, 520px); box-shadow: 0 10px 30px rgba(0,0,0,.25); }
