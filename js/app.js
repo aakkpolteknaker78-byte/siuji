@@ -179,7 +179,7 @@
             <span class="chip">${esc(S.config.periode_nama || 'Periode aktif')}</span>
             <div class="ruang">
               ${S.userAsli && S.userAsli.superAdmin ? `<select id="selSebagai" aria-label="Lihat sebagai peran" class="pilih-sebagai"><option value="">Lihat sebagai: saya (Super Admin)</option>${PERAN_SEBAGAI.map(p => `<option value="${esc(p)}" ${S.sebagai === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>` : ''}
-              <button class="btn kecil" type="button" id="btnPanduan" aria-label="Panduan singkat">?</button>
+              <button class="btn kecil tombol-panduan" type="button" id="btnPanduan" aria-label="Panduan singkat" title="Panduan singkat">?</button>
               <button class="btn kecil" type="button" id="btnTema" aria-label="Ganti tema terang/gelap">◐</button>
               <span class="avatar" aria-hidden="true">${esc(inisial)}</span>
               <button class="btn kecil" type="button" id="btnKeluar">Keluar</button>
@@ -204,7 +204,9 @@
 
   function renderMasuk() {
     document.getElementById('aplikasi').innerHTML = `
-      <div class="masuk"><div class="kartu kotak" style="width:min(440px,100%)">
+      <div class="masuk">
+      <div class="foto-masuk" role="img" aria-label="Gedung Politeknik Ketenagakerjaan"><div class="foto-teks"><b>Politeknik Ketenagakerjaan</b><span>Sistem Soal Ujian (SIUJI)</span></div></div>
+      <div class="sisi-form"><div class="kartu kotak" style="width:min(440px,100%)">
         <img class="logo-besar logo-d" src="img/logo-gelap.png" alt="Logo Polteknaker"><img class="logo-besar logo-t" src="img/logo-terang.png" alt="Logo Polteknaker">
         <h1>SIUJI</h1>
         <p class="sub">Sistem Soal Ujian Polteknaker</p>
@@ -223,7 +225,8 @@
           </details>
           <p class="petunjuk" style="text-align:center;margin:10px 0 0">Belum terdaftar? <button type="button" class="btn kecil" id="btnDaftar">Ajukan pendaftaran</button></p>
         </div>
-      </div></div>`;
+      </div>
+      <p class="hak-cipta">© 2026 Subbag AAKK. All rights reserved.</p></div></div>`;
     $('#fDarurat').onsubmit = async e => {
       e.preventDefault();
       const f = e.target, err = $('#errDarurat'); err.hidden = true;
@@ -533,7 +536,7 @@
   function isiTugas(el) {
     const daftar = S.mk.filter(m => m.saya_dosen || m.tahap_saya);
     el.innerHTML = `<div class="salam"><div><h1>Tugas saya</h1>
-      <p>${daftar.length} MK yang Anda ampu atau verifikasi. ${S.config.batas_soal ? 'Batas pengajuan ' + tglWaktuBatas() + '.' : ''} ${tautanTemplate()}</p></div></div>
+      <p>${daftar.length} MK yang Anda ampu atau verifikasi. ${S.config.batas_soal ? 'Batas pengajuan ' + tglWaktuBatas() + '.' : ''}</p></div></div>
       <div class="kisi-mk">${daftar.length ? daftar.map(kartuTugas).join('') : '<div class="kartu">Belum ada tugas. MK akan muncul di sini saat perlu tindakan Anda.</div>'}</div>`;
   }
 
@@ -798,14 +801,30 @@
   }
 
   const TEMPLATE_URL = 'templat/Template%20Naskah%20Ujian%20dan%20Rubrik%20Penilaian%20UAS.docx';
-  const tautanTemplate = (kelas) => `<a class="btn ${kelas || 'kecil'}" href="${TEMPLATE_URL}" download>Unduh template naskah &amp; rubrik</a>`;
+  const tglPanjang = t => { const d = new Date(String(t).length === 10 ? t + 'T00:00:00+07:00' : t); return isNaN(d) ? String(t || '') : d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' }); };
+  const jamWib = j => String(j || '').replace(/:/g, '.') + (j ? ' WIB' : '');
+  /** Isian kop template dari data MK. Hari/tanggal: satu isian (jadwal paling awal), tanpa nama kelas. Waktu dikosongkan untuk diisi dosen. */
+  function isianTemplate(m) {
+    const kl = (m.kelas || []).filter(k => k.tgl).slice().sort((x, y) => (x.tgl + x.jam).localeCompare(y.tgl + y.jam));
+    const waktu = '', hari = kl.length ? tglPanjang(kl[0].tgl) : '';   // Waktu (lama ujian) diisi dosen; jam di jadwal hanya slot ruang
+    return { mk: `${m.nama} (${m.kode})`, prodi: m.prodi || '', dosen: m.saya_dosen && S.user.nama ? S.user.nama : (m.dosen || ''), waktu, hari };
+  }
+  async function unduhTemplate(m) {
+    const simpan = (blob, nama) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nama; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+    try {
+      const r = await fetch(TEMPLATE_URL); if (!r.ok) throw new Error('Template tidak ditemukan.');
+      const blob = await window.SIUJI_DOCX.isiTemplate(await r.arrayBuffer(), isianTemplate(m));
+      simpan(blob, `Naskah ${m.kode} ${m.nama}`.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() + '.docx');
+      pesan('Template terunduh. Kop sudah terisi; lengkapi petunjuk dan soal.');
+    } catch (x) { pesan('Template tidak bisa diisi otomatis. Mengunduh template kosong.', true); location.href = TEMPLATE_URL; }
+  }
 
   function tombolMk(m) {
     const st = m.status;
     const btn = [];
     const bisaUnggah = (m.saya_dosen || m.bisa_kelola) && [ST.BELUM, ST.REVISI, ST.NASKAH_FIX].includes(st);
     if (bisaUnggah) {
-      btn.push(tautanTemplate());
+      btn.push(`<button class="btn kecil" data-aksi="template" data-id="${esc(m.id_mk)}" type="button">Unduh template</button>`);
       btn.push(`<button class="btn kecil" data-aksi="unggah" data-id="${esc(m.id_mk)}" type="button">Unggah dokumen</button>`);
       btn.push(`<button class="btn kecil utama" data-aksi="ajukan" data-id="${esc(m.id_mk)}" type="button">Ajukan</button>`);
     }
@@ -848,6 +867,7 @@
     if (aksi === 'ajukan') return formAjukan(m);
     if (aksi === 'lihat-soal') return lihatDok(m, 'soal');
     if (aksi === 'lihat-naskah') return lihatDok(m, 'naskah');
+    if (aksi === 'template') return unduhTemplate(m);
     if (aksi === 'verifikasi') return formVerifikasi(m);
     if (aksi === 'cocokkan') return formCocokkan(m);
     if (aksi === 'lembar') return formLembar(m);
@@ -859,7 +879,6 @@
     modal(`Unggah dokumen · ${m.kode}`, `
       <form class="formulir" id="fUnggah" novalidate>
         <p class="petunjuk">Dok 1 = Naskah Ujian Lengkap (PDF atau DOCX). Dok 2 = Naskah Ujian Cetak (PDF saja, tanpa kunci jawaban dan rubrik).</p>
-        <p>${tautanTemplate()}</p>
         <label>Jenis dokumen<select name="jenis"><option value="soal">Dok 1 · Naskah Ujian Lengkap</option><option value="naskah">Dok 2 · Naskah Ujian Cetak</option></select></label>
         <label>Berkas<input type="file" name="berkas" accept=".pdf,.docx" required></label>
         <label class="baris-tombol" style="font-weight:600"><input type="checkbox" name="pernyataan" required> Saya menyatakan dokumen ini sudah sesuai dan Dok 2 tidak memuat kunci jawaban atau rubrik.</label>
