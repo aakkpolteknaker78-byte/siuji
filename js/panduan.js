@@ -22,6 +22,10 @@ window.SIUJI_PANDUAN = {
       'Menu <b>Cocokkan naskah</b>: buka Dok 2, isi eksemplar dan halaman, klik <b>Cocok · siap cetak</b>.',
       'Menu <b>Paket cetak</b>: centang MK, <b>Buat paket cetak</b>, kirim ke percetakan, lalu <b>Tandai dicetak</b>.',
       'Di <b>Mata kuliah</b>, klik <b>Terima naskah dari percetakan</b>. Lalu cetak label di menu <b>Siap amplop</b>.'] },
+    pengawas: { nama: 'Pengawas ujian', langkah: [
+      'Buka menu <b>Pengawas ujian</b>. Tab <b>Jadwal saya</b> berisi sesi mengawas Anda; klik <b>Bersedia</b>, <b>Tidak bersedia</b>, atau <b>Minta ganti hari</b>.',
+      'Presensi dibuka 30 menit sebelum sesi: klik <b>Presensi dengan kode di layar</b> (atau ketik kode dari label amplop), ambil foto diri di ruang ujian, lalu <b>Kirim presensi</b>.',
+      'Pengelola Pengawas: tab <b>Kelola jadwal</b> → <b>Buat draf otomatis</b> → atur pengawas → <b>Ajukan anggaran</b> → setelah Keuangan setuju, <b>Terbitkan jadwal</b>.'] },
     keuangan: { nama: 'Keuangan', langkah: [
       'Buka menu <b>Honor &amp; plafon</b>.',
       'Isi plafon cetak, harga lembar, dan plafon honor pengawas, lalu <b>Simpan plafon</b>.',

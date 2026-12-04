@@ -199,9 +199,9 @@ td.angka-kanan, th.angka-kanan { text-align: right; font-variant-numeric: tabula
 .filter-baris input, .filter-baris select { min-height: 42px; border-radius: var(--r-kecil); border: 1px solid var(--garis); background: var(--kartu); padding: 8px 12px; font-size: 15px; }
 .filter-baris input { flex: 1; min-width: 200px; }
 .chip-toggle[aria-pressed="true"] { background: var(--merah-bg); color: var(--merah); border-color: var(--merah); }
-.papan { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(184px, 1fr); gap: 12px; overflow-x: auto; align-items: start; padding-bottom: 6px; }
-.kolom { background: var(--kartu); border: 1px solid var(--garis); border-radius: var(--r); display: grid; align-content: start; min-height: 240px; overflow: hidden; }
-.kolom > header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 11px 14px; color: #fff; font-weight: 700; font-size: 15px; }
+.papan { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(184px, 1fr); gap: 12px; overflow-x: auto; align-items: stretch; padding-bottom: 6px; }
+.kolom { background: var(--kartu); border: 1px solid var(--garis); border-radius: var(--r); display: grid; grid-template-rows: auto 1fr; align-content: stretch; min-height: 240px; overflow: hidden; }
+.kolom > header { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 68px; padding: 11px 14px; line-height: 1.25; color: #fff; font-weight: 700; font-size: 15px; }
 .kolom.merah > header { background: var(--merah); }
 .kolom.kuning > header { background: var(--kuning); }
 .kolom.biru > header { background: var(--biru); }

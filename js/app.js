@@ -273,6 +273,7 @@
     if (u.admin || u.superAdmin) a.push('admin');
     if (r.includes('Admin Prodi') || u.superAdmin) a.push('adminprodi');
     if (r.includes('Sesprodi') || r.includes('Kaprodi') || u.superAdmin) a.push('prodi');
+    if (u.pengelola || u.pengawasSaya) a.push('pengawas');
     a.push('dosen');
     return a;
   }
