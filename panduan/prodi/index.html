@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panduan SIUJI untuk Prodi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#F7F5EF;--surface:#fff;--s2:#EFEBE2;--ink:#1F1F1F;--mut:#625F58;--line:#E2DDD2;--acc:#FFD35C;--ok:#166534;--okbg:#DCFCE7;--warn:#7A4A00;--warnbg:#FFF4CC;--info:#1D4ED8;--infobg:#E2ECFF;--fu:'Outfit',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#151514;--surface:#1F1F1D;--s2:#2A2926;--ink:#F1EEE6;--mut:#ABA69B;--line:#393732;--ok:#86EFAC;--okbg:#12301E;--warn:#FCD97A;--warnbg:#3A2F12;--info:#9DB8FF;--infobg:#1B2440}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--fu);padding:0 max(16px,env(safe-area-inset-right)) 56px max(16px,env(safe-area-inset-left))}
+.wrap{max-width:860px;margin:0 auto}
+.top{padding:34px 0 18px;display:grid;gap:12px}
+.eyebrow{font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--mut)}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.15;margin:0;font-weight:700;letter-spacing:-.02em}
+h1 mark{background:var(--acc);color:#1F1F1F;padding:0 .18em;border-radius:8px}
+.lead{color:var(--mut);font-size:17px;margin:0;max-width:62ch}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:var(--surface);font-weight:600;padding:10px 18px;border-radius:12px;text-decoration:none;justify-self:start}
+.facts{display:flex;flex-wrap:wrap;gap:8px}
+.fact{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 14px;font-size:14px}
+h2{font-size:22px;margin:34px 0 12px;border-bottom:2px solid var(--ink);padding-bottom:8px}
+.box{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:16px 18px}
+.box ul,.box ol{margin:6px 0;padding-left:22px;display:grid;gap:4px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:16px}
+.step{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:18px 20px;display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px}
+.num{width:40px;height:40px;border-radius:12px;background:var(--ink);color:var(--surface);display:grid;place-items:center;font-weight:700;font-size:17px}
+.body{min-width:0;display:grid;gap:10px}
+.body h3{font-size:19px;margin:0}
+.body p{margin:0}
+.body ol,.body ul{margin:0;padding-left:22px;display:grid;gap:4px}
+.ui{font-weight:600;border:1.5px solid var(--line);background:var(--s2);border-radius:7px;padding:0 6px;font-size:.92em;overflow-wrap:anywhere}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:var(--s2);padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+.note{border-radius:12px;padding:11px 14px;font-size:14.5px;display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px}
+.note::before{font-weight:700}
+.note.warn{background:var(--warnbg);color:var(--warn)}.note.warn::before{content:"!"}
+.note.info{background:var(--infobg);color:var(--info)}.note.info::before{content:"i";font-style:italic}
+.note.ok{background:var(--okbg);color:var(--ok)}.note.ok::before{content:"✓"}
+.note p{margin:0}
+figure{margin:0;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+figure img{display:block;width:100%;height:auto}
+figcaption{font-size:13px;color:var(--mut);padding:7px 12px;background:var(--surface);border-top:1px solid var(--line)}
+.status{width:100%;border-collapse:collapse;font-size:14.5px}
+.status th,.status td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.status th{font-size:12.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.tw{overflow-x:auto}
+.faq{display:grid;gap:8px}
+.faq details{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:11px 16px}
+.faq summary{cursor:pointer;font-weight:600}
+.faq p{margin:8px 0 0;color:var(--mut)}
+footer{margin-top:36px;color:var(--mut);font-size:13.5px;border-top:1px solid var(--line);padding-top:14px}
+a{color:inherit}
+@media(max-width:560px){.step{grid-template-columns:minmax(0,1fr);padding:16px}.num{width:34px;height:34px;font-size:15px}}
+</style></head><body><div class="wrap">
+<header class="top"><div class="eyebrow">SIUJI · Polteknaker · Panduan pengguna</div>
+<h1>Panduan untuk <mark>Prodi</mark></h1><p class="lead">Panduan untuk <b>Sesprodi</b> (memeriksa kelayakan soal), <b>Kaprodi</b> (menyetujui akhir), dan <b>Admin Prodi</b> (menandai naskah siap amplop).</p><div class="facts"><span class="fact">⏱ ±5 menit per mata kuliah</span><span class="fact">💻 Bisa dari laptop maupun HP</span><span class="fact">👥 3 peran dalam satu panduan</span></div><a class="btn" href="https://siuji.vercel.app" target="_blank" rel="noopener">Buka SIUJI ↗</a><div class="mut" style="font-size:14px;color:var(--mut)">Alamat: <code>https://siuji.vercel.app</code></div></header>
+<h2>Sebelum mulai</h2><div class="box"><ul><li>Alamat SIUJI: <b>https://siuji.vercel.app</b> (dibuka di browser, mis. Chrome). Simpan sebagai penanda halaman.</li><li>Akun Google yang emailnya sudah diberi peran Sesprodi, Kaprodi, atau Admin Prodi untuk prodi Anda.</li><li>Urutan alur: Dosen mengajukan → <b>Sesprodi</b> → <b>Kaprodi</b> → Admin Akademik → cetak → <b>Admin Prodi</b> (siap amplop).</li><li>Pemeriksa <b>wajib membuka dokumen</b> sebelum bisa menyetujui. Itu disengaja.</li><li>Tombol <b>◐</b> di kanan atas aplikasi mengganti tampilan <b>gelap atau terang</b>. Gambar di panduan ini memakai tampilan gelap (tampilan awal SIUJI); isinya sama saja.</li></ul></div>
+<h2>Langkah demi langkah</h2><ol class="steps"><li class="step"><div class="num">1</div><div class="body"><h3>Masuk dengan Google</h3><ol><li>Buka <b>https://siuji.vercel.app</b> di browser, atau klik tombol <span class="ui">Buka SIUJI</span> di bagian atas halaman ini.</li><li>Klik <span class="ui">Masuk dengan Google</span> lalu pilih akun Google yang emailnya sudah didaftarkan.</li><li>Menu di sisi kiri menyesuaikan peran Anda.</li></ol><p class="note warn"><span>Muncul "Akun belum terdaftar"? Email Anda belum memiliki peran. Minta Admin Akademik atau Super Admin menambahkannya di menu <span class="ui">Pengguna &amp; peran</span>.</span></p></div></li>
+<li class="step"><div class="num">2</div><div class="body"><h3>Sesprodi: buka antrean Verifikasi</h3><p>Menu <span class="ui">Verifikasi</span> berisi MK prodi Anda yang menunggu. Pilih MK di kolom <span class="ui">Antrean</span>.</p><figure><img src="img/y-sesprodi-verifikasi.png" alt="Halaman Verifikasi naskah ujian" loading="lazy"><figcaption>Verifikasi naskah ujian: antrean, pratinjau dokumen, dan checklist.</figcaption></figure></div></li>
+<li class="step"><div class="num">3</div><div class="body"><h3>Sesprodi: periksa dua dokumen</h3><p>Buka tab <span class="ui">Dok 1 · Naskah lengkap</span> dan <span class="ui">Dok 2 · Naskah cetak</span> di kolom tengah (atau klik <span class="ui">Lihat Dok 1</span> / <span class="ui">Lihat Dok 2</span> di halaman detail MK). Keduanya harus dibuka, versi terbaru.</p><p class="note warn"><span>Bila muncul "Buka dan tinjau Dok 1 versi terbaru terlebih dahulu", dokumen belum dibuka. Buka dulu, lalu ulangi.</span></p><p class="note info"><span>Dosen yang mengunggah ulang membuat <b>versi baru</b>. Buka lagi versi terbaru itu.</span></p></div></li>
+<li class="step"><div class="num">4</div><div class="body"><h3>Sesprodi: centang 6 butir lalu putuskan</h3><p>Centang semua butir checklist (format dan kop, identitas MK, kunci jawaban, rubrik, bobot, dan kesamaan Dok 2 dengan Dok 1 tanpa kunci). Lalu:</p><ul><li>Klik <span class="ui">Setujui</span> bila semua sesuai. MK lanjut ke Kaprodi.</li><li>Atau tulis catatan (wajib) lalu klik <span class="ui">Minta revisi</span> / <span class="ui">Kembalikan</span>. MK kembali ke dosen.</li></ul><figure><img src="img/y-sesprodi-dialog.png" alt="Dialog Verifikasi Sesprodi" loading="lazy"><figcaption>Dialog Verifikasi: 6 butir checklist, catatan, lalu Setujui atau Minta revisi.</figcaption></figure><p class="note info"><span>Catatan revisi dikirim ke dosen dan tampil di halaman MK-nya. Tulis spesifik, mis. nomor soal yang bermasalah.</span></p></div></li>
+<li class="step"><div class="num">5</div><div class="body"><h3>Kaprodi: tinjau dan setujui</h3><ol><li>Buka menu <span class="ui">Verifikasi</span> atau <span class="ui">Tugas saya</span> → pilih MK berstatus <b>Menunggu Kaprodi</b>.</li><li>Buka Dok 1 (<span class="ui">Lihat Dok 1</span>); cukup Dok 1 yang wajib dibuka.</li><li>Klik <span class="ui">Tinjau (Kaprodi)</span>, tulis catatan bila perlu, lalu <span class="ui">Setujui</span> atau <span class="ui">Minta revisi</span>.</li></ol><figure><img src="img/y-kaprodi-dialog.png" alt="Dialog Tinjau Kaprodi" loading="lazy"><figcaption>Dialog Tinjau (Kaprodi): catatan lalu Setujui atau Minta revisi.</figcaption></figure><p class="note info"><span>Setelah Kaprodi menyetujui, MK berstatus <b>Menunggu Cocok</b> dan masuk antrean Admin Akademik.</span></p></div></li>
+<li class="step"><div class="num">6</div><div class="body"><h3>Pantau lewat Beranda</h3><p><span class="ui">Beranda</span> menampilkan ringkasan status, <b>batas pengajuan</b>, dan daftar MK yang tertahan. Di sini Kaprodi dan Sesprodi melihat apakah masih ada dosen yang belum mengajukan.</p><figure><img src="img/y-kaprodi-beranda.png" alt="Beranda Kaprodi" loading="lazy"><figcaption>Beranda: ringkasan status dan posisi soal per prodi.</figcaption></figure></div></li>
+<li class="step"><div class="num">7</div><div class="body"><h3>Admin Prodi: tandai Siap amplop</h3><p>Setelah naskah dicetak dan diterima Admin Akademik (status <b>Diterima</b>):</p><ol><li>Buka menu <span class="ui">Siap amplop</span>.</li><li>Klik <span class="ui">Tandai siap amplop</span> pada MK prodi Anda.</li><li>Centang tiga hal: naskah sesuai label amplop, daftar hadir sudah ada, berita acara sudah ada.</li><li>Klik <span class="ui">Tandai siap amplop</span> untuk menyimpan.</li></ol><figure><img src="img/y-adminprodi-dialog.png" alt="Dialog Siap amplop" loading="lazy"><figcaption>Dialog Siap amplop: tiga butir wajib dicentang.</figcaption></figure><figure><img src="img/y-adminprodi-amplop2.png" alt="MK sudah siap amplop" loading="lazy"><figcaption>MK yang sudah ditandai tampil sebagai Siap amplop.</figcaption></figure><p class="note warn"><span>Ketiga butir harus dicentang, jika tidak sistem menolak. Pastikan fisiknya benar-benar sudah ada.</span></p></div></li>
+</ol>
+<h2>Arti status</h2><div class="box tw"><table class="status"><thead><tr><th>Status</th><th>Artinya</th><th>Yang Anda lakukan</th></tr></thead><tbody><tr><td><b>Menunggu Sesprodi</b></td><td>Giliran Sesprodi</td><td>Buka Dok 1 &amp; 2, centang checklist, Setujui atau Minta revisi</td></tr><tr><td><b>Menunggu Kaprodi</b></td><td>Giliran Kaprodi</td><td>Buka Dok 1, Tinjau, Setujui atau Minta revisi</td></tr><tr><td><b>Menunggu Cocok</b></td><td>Giliran Admin Akademik</td><td>Menunggu</td></tr><tr><td><b>Perlu Revisi</b></td><td>Dikembalikan ke dosen</td><td>Menunggu dosen mengunggah ulang</td></tr><tr><td><b>Diterima</b></td><td>Naskah fisik sudah diterima</td><td>Admin Prodi menandai Siap amplop</td></tr><tr><td><b>Siap Amplop</b></td><td>Siap diserahkan</td><td>Tidak ada yang perlu dilakukan</td></tr></tbody></table></div>
+<h2>Pertanyaan yang sering muncul</h2><div class="faq"><details><summary>Tombol Setujui ditolak: Buka dan tinjau dokumen terlebih dahulu</summary><p>Dokumen belum dibuka. Klik <b>Lihat Dok 1</b> (dan <b>Lihat Dok 2</b> untuk Sesprodi), tutup, lalu ulangi.</p></details><details><summary>Satu pejabat memegang dua prodi</summary><p>Menu menampilkan MK semua prodi yang Anda pegang. Pilih prodi lewat saringan di daftar MK.</p></details><details><summary>MK tidak muncul di antrean</summary><p>Dosen belum mengajukan, atau tahap sebelumnya belum selesai. Periksa status di menu <b>Mata kuliah</b>.</p></details><details><summary>Saya menyetujui padahal salah</summary><p>Hubungi narahubung agar status dikembalikan. Jangan menunggu sampai dicetak.</p></details><details><summary>Siapa yang bisa dihubungi bila ada kendala?</summary><p>Narahubung: <b>Sdri. Amelia Dwi Rochani, S.Kom., +62 815-1560-3752</b>. Sebutkan nama, peran, mata kuliah, dan tangkapan layar tulisan yang muncul agar cepat dibantu.</p></details></div>
+<footer>Ada kendala? Hubungi narahubung: Sdri. Amelia Dwi Rochani, S.Kom., +62 815-1560-3752. Gambar layar memakai data contoh, bukan data sebenarnya.</footer>
+</div></body></html>

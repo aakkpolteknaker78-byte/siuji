@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panduan SIUJI untuk Keuangan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#F7F5EF;--surface:#fff;--s2:#EFEBE2;--ink:#1F1F1F;--mut:#625F58;--line:#E2DDD2;--acc:#FFD35C;--ok:#166534;--okbg:#DCFCE7;--warn:#7A4A00;--warnbg:#FFF4CC;--info:#1D4ED8;--infobg:#E2ECFF;--fu:'Outfit',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#151514;--surface:#1F1F1D;--s2:#2A2926;--ink:#F1EEE6;--mut:#ABA69B;--line:#393732;--ok:#86EFAC;--okbg:#12301E;--warn:#FCD97A;--warnbg:#3A2F12;--info:#9DB8FF;--infobg:#1B2440}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--fu);padding:0 max(16px,env(safe-area-inset-right)) 56px max(16px,env(safe-area-inset-left))}
+.wrap{max-width:860px;margin:0 auto}
+.top{padding:34px 0 18px;display:grid;gap:12px}
+.eyebrow{font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--mut)}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.15;margin:0;font-weight:700;letter-spacing:-.02em}
+h1 mark{background:var(--acc);color:#1F1F1F;padding:0 .18em;border-radius:8px}
+.lead{color:var(--mut);font-size:17px;margin:0;max-width:62ch}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:var(--surface);font-weight:600;padding:10px 18px;border-radius:12px;text-decoration:none;justify-self:start}
+.facts{display:flex;flex-wrap:wrap;gap:8px}
+.fact{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 14px;font-size:14px}
+h2{font-size:22px;margin:34px 0 12px;border-bottom:2px solid var(--ink);padding-bottom:8px}
+.box{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:16px 18px}
+.box ul,.box ol{margin:6px 0;padding-left:22px;display:grid;gap:4px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:16px}
+.step{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:18px 20px;display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px}
+.num{width:40px;height:40px;border-radius:12px;background:var(--ink);color:var(--surface);display:grid;place-items:center;font-weight:700;font-size:17px}
+.body{min-width:0;display:grid;gap:10px}
+.body h3{font-size:19px;margin:0}
+.body p{margin:0}
+.body ol,.body ul{margin:0;padding-left:22px;display:grid;gap:4px}
+.ui{font-weight:600;border:1.5px solid var(--line);background:var(--s2);border-radius:7px;padding:0 6px;font-size:.92em;overflow-wrap:anywhere}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:var(--s2);padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+.note{border-radius:12px;padding:11px 14px;font-size:14.5px;display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px}
+.note::before{font-weight:700}
+.note.warn{background:var(--warnbg);color:var(--warn)}.note.warn::before{content:"!"}
+.note.info{background:var(--infobg);color:var(--info)}.note.info::before{content:"i";font-style:italic}
+.note.ok{background:var(--okbg);color:var(--ok)}.note.ok::before{content:"✓"}
+.note p{margin:0}
+figure{margin:0;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+figure img{display:block;width:100%;height:auto}
+figcaption{font-size:13px;color:var(--mut);padding:7px 12px;background:var(--surface);border-top:1px solid var(--line)}
+.status{width:100%;border-collapse:collapse;font-size:14.5px}
+.status th,.status td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.status th{font-size:12.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.tw{overflow-x:auto}
+.faq{display:grid;gap:8px}
+.faq details{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:11px 16px}
+.faq summary{cursor:pointer;font-weight:600}
+.faq p{margin:8px 0 0;color:var(--mut)}
+footer{margin-top:36px;color:var(--mut);font-size:13.5px;border-top:1px solid var(--line);padding-top:14px}
+a{color:inherit}
+@media(max-width:560px){.step{grid-template-columns:minmax(0,1fr);padding:16px}.num{width:34px;height:34px;font-size:15px}}
+</style></head><body><div class="wrap">
+<header class="top"><div class="eyebrow">SIUJI · Polteknaker · Panduan pengguna</div>
+<h1>Panduan untuk <mark>Keuangan</mark></h1><p class="lead">Admin Keuangan menyetujui anggaran honor pengawas, mengatur plafon cetak, menentukan tarif PPh tiap pengawas, lalu mengunci rekap honor.</p><div class="facts"><span class="fact">⏱ ±15 menit untuk satu periode</span><span class="fact">💻 Disarankan dari laptop</span><span class="fact">💰 1 menu utama: Honor &amp; plafon</span></div><a class="btn" href="https://siuji.vercel.app" target="_blank" rel="noopener">Buka SIUJI ↗</a><div class="mut" style="font-size:14px;color:var(--mut)">Alamat: <code>https://siuji.vercel.app</code></div></header>
+<h2>Sebelum mulai</h2><div class="box"><ul><li>Alamat SIUJI: <b>https://siuji.vercel.app</b> (dibuka di browser, mis. Chrome). Simpan sebagai penanda halaman.</li><li>Akun Google yang emailnya sudah diberi peran <b>Admin Keuangan</b>.</li><li>Angka <b>plafon cetak, harga per lembar, dan plafon honor pengawas</b> dari unit Anda.</li><li>Tarif PPh tiap pengawas: <b>0%, 5%, atau 15%</b> sesuai ketentuan yang berlaku di lembaga Anda.</li><li>Tombol <b>◐</b> di kanan atas aplikasi mengganti tampilan <b>gelap atau terang</b>. Gambar di panduan ini memakai tampilan gelap (tampilan awal SIUJI); isinya sama saja.</li></ul></div>
+<h2>Langkah demi langkah</h2><ol class="steps"><li class="step"><div class="num">1</div><div class="body"><h3>Masuk dengan Google</h3><ol><li>Buka <b>https://siuji.vercel.app</b> di browser, atau klik tombol <span class="ui">Buka SIUJI</span> di bagian atas halaman ini.</li><li>Klik <span class="ui">Masuk dengan Google</span> lalu pilih akun Google yang emailnya sudah didaftarkan.</li><li>Menu di sisi kiri menyesuaikan peran Anda.</li></ol><p class="note warn"><span>Muncul "Akun belum terdaftar"? Email Anda belum memiliki peran. Minta Admin Akademik atau Super Admin menambahkannya di menu <span class="ui">Pengguna &amp; peran</span>.</span></p></div></li>
+<li class="step"><div class="num">2</div><div class="body"><h3>Buka Honor &amp; plafon</h3><p>Pilih menu <span class="ui">Honor &amp; plafon</span>. Halaman ini berisi anggaran pengawas, rekap honor, dan plafon.</p><figure><img src="img/y-keu-keuangan0.png" alt="Halaman Honor dan plafon" loading="lazy"><figcaption>Halaman Honor &amp; plafon.</figcaption></figure></div></li>
+<li class="step"><div class="num">3</div><div class="body"><h3>Isi plafon dan harga lembar</h3><ol><li>Gulir ke bagian <span class="ui">Plafon dan harga lembar</span>.</li><li>Isi <span class="ui">Plafon cetak (Rp)</span>, <span class="ui">Harga per lembar (Rp)</span>, dan <span class="ui">Plafon honor pengawas (Rp)</span>.</li><li>Klik <span class="ui">Simpan plafon</span>.</li></ol><p>Plafon dipakai untuk mengingatkan pengelola bila biaya melebihi batas.</p><figure><img src="img/cr-keu-plafon.png" alt="Formulir plafon" loading="lazy"><figcaption>Isian plafon dan harga lembar.</figcaption></figure></div></li>
+<li class="step"><div class="num">4</div><div class="body"><h3>Putuskan anggaran pengawas</h3><p>Setelah Pengelola Pengawas mengajukan anggaran, kartu <span class="ui">Anggaran pengawas</span> menampilkan status <b>Menunggu keputusan Anda</b>, jumlah orang-hari, dan biaya.</p><ol><li>Klik <span class="ui">Setujui</span> (atau <span class="ui">Tolak</span>).</li><li>Isi catatan (wajib untuk Tolak), lalu klik <span class="ui">Kirim keputusan</span>.</li></ol><figure><img src="img/z-keu-anggaran.png" alt="Kartu Anggaran pengawas" loading="lazy"><figcaption>Kartu Anggaran pengawas menunggu keputusan.</figcaption></figure><figure><img src="img/z-keu-anggaran-dialog.png" alt="Dialog keputusan anggaran" loading="lazy"><figcaption>Dialog keputusan: catatan lalu Kirim keputusan.</figcaption></figure><p class="note info"><span>Setelah disetujui, Pengelola Pengawas dapat menerbitkan jadwal pengawas. Bila ditolak, mereka memperbaiki lalu mengajukan ulang.</span></p></div></li>
+<li class="step"><div class="num">5</div><div class="body"><h3>Isi tarif PPh tiap pengawas</h3><p>Setelah ujian berjalan, tabel rekap menampilkan setiap pengawas, hari dibayar, dan honor kotor. Pada kolom <span class="ui">Tarif PPh</span> pilih <b>0%</b>, <b>5%</b>, atau <b>15%</b> untuk tiap nama. PPh dan honor bersih dihitung otomatis.</p><figure><img src="img/z-keu-keuangan2.png" alt="Rekap honor dengan Tarif PPh belum dipilih" loading="lazy"><figcaption>Tarif PPh belum dipilih: sistem mengingatkan nama yang belum diisi.</figcaption></figure><p class="note warn"><span>Rekap <b>tidak bisa dikunci</b> sebelum semua nama memiliki tarif PPh dan semua ruang-sesi memiliki presensi atau hadir manual.</span></p></div></li>
+<li class="step"><div class="num">6</div><div class="body"><h3>Kunci rekap honor (final)</h3><p>Setelah semua tarif terisi dan presensi lengkap, klik <span class="ui">Kunci rekap honor (final)</span>. Kartu berubah menjadi <b>Final sejak …</b> dan angka tidak lagi bisa berubah.</p><figure><img src="img/z-keu-keuangan3.png" alt="Rekap honor final" loading="lazy"><figcaption>Rekap sudah final: total kotor, PPh, dan total bersih.</figcaption></figure><p class="note info"><span>Perlu memperbaiki? Klik <span class="ui">Buka kunci rekap</span>, ubah, lalu kunci kembali.</span></p></div></li>
+</ol>
+<h2>Arti status</h2><div class="box tw"><table class="status"><thead><tr><th>Status</th><th>Artinya</th><th>Yang Anda lakukan</th></tr></thead><tbody><tr><td><b>Belum ada</b></td><td>Belum ada draf anggaran</td><td>Menunggu pengelola</td></tr><tr><td><b>Draf</b></td><td>Masih disusun pengelola</td><td>Menunggu</td></tr><tr><td><b>Diajukan</b></td><td>Menunggu keputusan Anda</td><td>Setujui atau Tolak</td></tr><tr><td><b>Disetujui</b></td><td>Siap diterbitkan</td><td>Menunggu pengelola menerbitkan</td></tr><tr><td><b>Ditolak</b></td><td>Dikembalikan ke pengelola</td><td>Menunggu perbaikan</td></tr><tr><td><b>Terbit</b></td><td>Jadwal pengawas sudah terbit</td><td>Pantau presensi, lalu finalkan honor</td></tr></tbody></table></div>
+<h2>Pertanyaan yang sering muncul</h2><div class="faq"><details><summary>Kunci rekap ditolak: tarif PPh belum diisi</summary><p>Pilih tarif (0%, 5%, 15%) untuk setiap nama yang masih berstatus <b>— pilih —</b>.</p></details><details><summary>Kunci rekap ditolak: ruang-sesi belum ada presensi</summary><p>Pengawas harus presensi lewat menu Pengawas ujian, atau Pengelola mengisi <b>hadir manual</b>. Hubungi Pengelola Pengawas.</p></details><details><summary>Hari dibayar kurang dari yang diharapkan</summary><p>Hari dibayar dihitung dari hari dengan presensi sesuai batas minimal sesi per hari. Periksa presensi pengawas yang bersangkutan.</p></details><details><summary>Kartu Anggaran pengawas tidak muncul</summary><p>Anggaran baru tampil setelah Pengelola Pengawas mengajukannya.</p></details><details><summary>Siapa yang bisa dihubungi bila ada kendala?</summary><p>Narahubung: <b>Sdri. Amelia Dwi Rochani, S.Kom., +62 815-1560-3752</b>. Sebutkan nama, peran, mata kuliah, dan tangkapan layar tulisan yang muncul agar cepat dibantu.</p></details></div>
+<footer>Ada kendala? Hubungi narahubung: Sdri. Amelia Dwi Rochani, S.Kom., +62 815-1560-3752. Gambar layar memakai data contoh, bukan data sebenarnya.</footer>
+</div></body></html>

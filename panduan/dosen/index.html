@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panduan SIUJI untuk Dosen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#F7F5EF;--surface:#fff;--s2:#EFEBE2;--ink:#1F1F1F;--mut:#625F58;--line:#E2DDD2;--acc:#FFD35C;--ok:#166534;--okbg:#DCFCE7;--warn:#7A4A00;--warnbg:#FFF4CC;--info:#1D4ED8;--infobg:#E2ECFF;--fu:'Outfit',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#151514;--surface:#1F1F1D;--s2:#2A2926;--ink:#F1EEE6;--mut:#ABA69B;--line:#393732;--ok:#86EFAC;--okbg:#12301E;--warn:#FCD97A;--warnbg:#3A2F12;--info:#9DB8FF;--infobg:#1B2440}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--fu);padding:0 max(16px,env(safe-area-inset-right)) 56px max(16px,env(safe-area-inset-left))}
+.wrap{max-width:860px;margin:0 auto}
+.top{padding:34px 0 18px;display:grid;gap:12px}
+.eyebrow{font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--mut)}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.15;margin:0;font-weight:700;letter-spacing:-.02em}
+h1 mark{background:var(--acc);color:#1F1F1F;padding:0 .18em;border-radius:8px}
+.lead{color:var(--mut);font-size:17px;margin:0;max-width:62ch}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:var(--surface);font-weight:600;padding:10px 18px;border-radius:12px;text-decoration:none;justify-self:start}
+.facts{display:flex;flex-wrap:wrap;gap:8px}
+.fact{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 14px;font-size:14px}
+h2{font-size:22px;margin:34px 0 12px;border-bottom:2px solid var(--ink);padding-bottom:8px}
+.box{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:16px 18px}
+.box ul,.box ol{margin:6px 0;padding-left:22px;display:grid;gap:4px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:16px}
+.step{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:18px 20px;display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px}
+.num{width:40px;height:40px;border-radius:12px;background:var(--ink);color:var(--surface);display:grid;place-items:center;font-weight:700;font-size:17px}
+.body{min-width:0;display:grid;gap:10px}
+.body h3{font-size:19px;margin:0}
+.body p{margin:0}
+.body ol,.body ul{margin:0;padding-left:22px;display:grid;gap:4px}
+.ui{font-weight:600;border:1.5px solid var(--line);background:var(--s2);border-radius:7px;padding:0 6px;font-size:.92em;overflow-wrap:anywhere}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:var(--s2);padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+.note{border-radius:12px;padding:11px 14px;font-size:14.5px;display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px}
+.note::before{font-weight:700}
+.note.warn{background:var(--warnbg);color:var(--warn)}.note.warn::before{content:"!"}
+.note.info{background:var(--infobg);color:var(--info)}.note.info::before{content:"i";font-style:italic}
+.note.ok{background:var(--okbg);color:var(--ok)}.note.ok::before{content:"✓"}
+.note p{margin:0}
+figure{margin:0;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+figure img{display:block;width:100%;height:auto}
+figcaption{font-size:13px;color:var(--mut);padding:7px 12px;background:var(--surface);border-top:1px solid var(--line)}
+.status{width:100%;border-collapse:collapse;font-size:14.5px}
+.status th,.status td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.status th{font-size:12.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.tw{overflow-x:auto}
+.faq{display:grid;gap:8px}
+.faq details{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:11px 16px}
+.faq summary{cursor:pointer;font-weight:600}
+.faq p{margin:8px 0 0;color:var(--mut)}
+footer{margin-top:36px;color:var(--mut);font-size:13.5px;border-top:1px solid var(--line);padding-top:14px}
+a{color:inherit}
+@media(max-width:560px){.step{grid-template-columns:minmax(0,1fr);padding:16px}.num{width:34px;height:34px;font-size:15px}}
+</style></head><body><div class="wrap">
+<header class="top"><div class="eyebrow">SIUJI · Polteknaker · Panduan pengguna</div>
+<h1>Panduan untuk <mark>Dosen</mark></h1><p class="lead">Dosen mengunggah soal ujian, mengajukannya untuk diperiksa, lalu memantau hasilnya. Semua dikerjakan dari satu halaman web, tanpa memasang aplikasi.</p><div class="facts"><span class="fact">⏱ ±10 menit untuk tugas pertama</span><span class="fact">💻 Bisa dari laptop maupun HP</span><span class="fact">📄 2 berkas per mata kuliah</span></div><a class="btn" href="https://siuji.vercel.app" target="_blank" rel="noopener">Buka SIUJI ↗</a><div class="mut" style="font-size:14px;color:var(--mut)">Alamat: <code>https://siuji.vercel.app</code></div></header>
+<h2>Sebelum mulai</h2><div class="box"><ul><li>Alamat SIUJI: <b>https://siuji.vercel.app</b> (dibuka di browser, mis. Chrome). Simpan sebagai penanda halaman agar mudah dibuka lagi.</li><li>Akun Google yang <b>emailnya sudah didaftarkan</b> admin sebagai dosen. Akun pribadi (gmail.com) boleh, asal emailnya sama dengan yang didaftarkan.</li><li>Dua berkas soal dalam format PDF: <b>Dok 1</b> Naskah Ujian Lengkap (boleh juga DOCX, memuat kunci jawaban dan rubrik) dan <b>Dok 2</b> Naskah Ujian Cetak (<b>PDF saja</b>, tanpa kunci jawaban dan rubrik).</li><li>Perhatikan <b>batas pengajuan</b> yang tampil di halaman Beranda.</li><li>Tombol <b>◐</b> di kanan atas aplikasi mengganti tampilan <b>gelap atau terang</b>. Gambar di panduan ini memakai tampilan gelap (tampilan awal SIUJI); isinya sama saja.</li></ul></div>
+<h2>Langkah demi langkah</h2><ol class="steps"><li class="step"><div class="num">1</div><div class="body"><h3>Masuk dengan Google</h3><ol><li>Buka <b>https://siuji.vercel.app</b> di browser, atau klik tombol <span class="ui">Buka SIUJI</span> di bagian atas halaman ini.</li><li>Klik <span class="ui">Masuk dengan Google</span> lalu pilih akun Google Anda.</li><li>Setelah masuk, Anda tiba di <span class="ui">Beranda</span>.</li></ol><p class="note warn"><span>Muncul tulisan "Akun belum terdaftar"? Email Anda belum ada di daftar dosen. Klik <span class="ui">Ajukan pendaftaran</span> di halaman masuk, atau minta admin akademik menambahkan email Anda.</span></p></div></li>
+<li class="step"><div class="num">2</div><div class="body"><h3>Lihat Beranda: batas waktu dan ringkasan</h3><p>Kotak merah di kanan atas menunjukkan <b>batas pengajuan</b> dan sisa waktunya. Di bawahnya ada jumlah mata kuliah Anda dan statusnya.</p><figure><img src="img/dosen-1-beranda.png" alt="Halaman Beranda dosen" loading="lazy"><figcaption>Beranda: batas pengajuan di kanan atas, ringkasan status di bawahnya.</figcaption></figure></div></li>
+<li class="step"><div class="num">3</div><div class="body"><h3>Buka menu Tugas saya</h3><p>Klik <span class="ui">Tugas saya</span> di menu kiri. Setiap mata kuliah yang Anda ampu tampil sebagai kartu. Garis di bawah nama menunjukkan posisi soal dalam alur: Dok 1 &amp; 2 → Sesprodi → Kaprodi → Cek Admin → Pool → Dicetak → Diterima → Siap amplop.</p><p>Klik <span class="ui">Buka</span> pada mata kuliah yang ingin dikerjakan.</p><figure><img src="img/dosen-2-tugas.png" alt="Daftar tugas dosen" loading="lazy"><figcaption>Tugas saya: satu kartu per mata kuliah.</figcaption></figure></div></li>
+<li class="step"><div class="num">4</div><div class="body"><h3>Unggah Dok 1 dan Dok 2</h3><ol><li>Di halaman mata kuliah, klik <span class="ui">Unggah dokumen</span>.</li><li>Pada <b>Jenis dokumen</b> pilih Dok 1 atau Dok 2.</li><li>Klik <span class="ui">Choose File</span> lalu pilih berkasnya.</li><li>Centang kotak pernyataan, lalu klik <span class="ui">Unggah</span>.</li><li>Ulangi untuk dokumen yang satunya.</li></ol><figure><img src="img/dosen-3b-dialog-unggah.png" alt="Dialog Unggah dokumen" loading="lazy"><figcaption>Dialog Unggah dokumen.</figcaption></figure><p class="note warn"><span><b>Dok 2 tidak boleh memuat kunci jawaban dan rubrik</b>, dan harus PDF. Isi soalnya harus sama dengan Dok 1. Admin akan mencocokkan keduanya.</span></p><p class="note info"><span>Mengunggah lagi akan membuat <b>versi baru</b> (Versi 2, 3, dan seterusnya). Versi lama tetap tersimpan di riwayat.</span></p></div></li>
+<li class="step"><div class="num">5</div><div class="body"><h3>Pastikan kedua dokumen sudah ada</h3><p>Setelah unggah, kedua kotak dokumen menampilkan label hijau <b>Versi 1</b> beserta nama berkas. Klik <span class="ui">Lihat</span> untuk membuka dan memeriksa berkas yang terunggah. Tombol <span class="ui">Ajukan</span> kini aktif.</p><figure><img src="img/dosen-4-siap-ajukan.png" alt="Dok 1 dan Dok 2 sudah terunggah" loading="lazy"><figcaption>Dua dokumen sudah terunggah. Status masih Belum diajukan.</figcaption></figure></div></li>
+<li class="step"><div class="num">6</div><div class="body"><h3>Ajukan untuk diperiksa</h3><ol><li>Klik <span class="ui">Ajukan</span>.</li><li><b>Bentuk ujian</b>: pilih <span class="ui">Tertulis</span>. Pilih <span class="ui">Tanpa cetak</span> bila ujiannya berupa tugas proyek, presentasi, atau ujian online. Untuk Tanpa cetak, isi kolom <b>Keterangan</b>.</li><li>Isi <b>Alasan jumlah lembar</b> hanya bila naskah melebihi kuota halaman.</li><li>Klik <span class="ui">Ajukan sekarang</span>.</li></ol><figure><img src="img/dosen-4b-dialog-ajukan.png" alt="Dialog Ajukan" loading="lazy"><figcaption>Dialog Ajukan.</figcaption></figure><p class="note warn"><span>Mengajukan setelah batas waktu tetap diterima, tetapi <b>ditandai terlambat</b> dan terlihat oleh admin.</span></p><p class="note info"><span>Setelah diajukan, dokumen tidak bisa diganti sampai pemeriksa memberi keputusan.</span></p></div></li>
+<li class="step"><div class="num">7</div><div class="body"><h3>Pantau status</h3><p>Setelah diajukan, status berubah menjadi <b>Menunggu Sesprodi</b>, lalu <b>Menunggu Kaprodi</b>. Pantau dari menu <span class="ui">Tugas saya</span>. Anda juga mendapat email ringkasan harian bila ada perubahan.</p><figure><img src="img/dosen-5-diajukan.png" alt="Status Menunggu Sesprodi" loading="lazy"><figcaption>Status berubah menjadi Menunggu Sesprodi setelah diajukan.</figcaption></figure></div></li>
+<li class="step"><div class="num">8</div><div class="body"><h3>Jika diminta revisi</h3><ol><li>Status berubah menjadi <b>Perlu Revisi</b> (merah) dan catatan pemeriksa muncul di kotak <b>Tindakan</b>.</li><li>Perbaiki berkas di komputer Anda.</li><li>Klik <span class="ui">Unggah dokumen</span> dan unggah versi baru (langkah 4).</li><li>Klik <span class="ui">Ajukan</span> lagi.</li></ol><figure><img src="img/dosen-6-revisi.png" alt="Status Perlu Revisi dengan catatan" loading="lazy"><figcaption>Perlu Revisi: catatan pemeriksa tampil di kotak Tindakan.</figcaption></figure></div></li>
+<li class="step"><div class="num">9</div><div class="body"><h3>Gunakan Pesan bila perlu bertanya</h3><p>Di bagian bawah halaman mata kuliah ada kotak <b>Pesan</b>. Tulis pertanyaan atau penjelasan, lalu klik <span class="ui">Kirim</span>. Pesan terlihat oleh admin dan pemeriksa mata kuliah itu. Bagian <b>Riwayat</b> di sebelahnya mencatat semua kejadian.</p></div></li>
+</ol>
+<h2>Arti status</h2><div class="box tw"><table class="status"><thead><tr><th>Status</th><th>Artinya</th><th>Yang Anda lakukan</th></tr></thead><tbody><tr><td><b>Belum diajukan</b></td><td>Dokumen belum diajukan</td><td>Unggah Dok 1 dan Dok 2, lalu klik Ajukan</td></tr><tr><td><b>Menunggu Sesprodi</b></td><td>Sedang diperiksa Sesprodi</td><td>Menunggu. Tidak ada yang perlu dilakukan</td></tr><tr><td><b>Menunggu Kaprodi</b></td><td>Sedang ditinjau Kaprodi</td><td>Menunggu</td></tr><tr><td><b>Perlu Revisi</b></td><td>Pemeriksa meminta perbaikan</td><td>Baca catatan, unggah versi baru, Ajukan lagi</td></tr><tr><td><b>Siap Cetak / Dalam Paket / Sudah Dicetak</b></td><td>Soal sudah disetujui dan diproses cetak oleh admin</td><td>Tidak ada</td></tr><tr><td><b>Diterima / Siap Amplop</b></td><td>Naskah cetak sudah diterima dan dimasukkan ke amplop ujian</td><td>Tidak ada. Selesai</td></tr></tbody></table></div>
+<h2>Pertanyaan yang sering muncul</h2><div class="faq"><details><summary>Tombol Ajukan tidak bisa diklik</summary><p>Biasanya Dok 1 atau Dok 2 belum terunggah. Pastikan keduanya menampilkan label Versi.</p></details><details><summary>Salah mengunggah berkas</summary><p>Sebelum diajukan atau saat status Perlu Revisi, unggah lagi berkas yang benar. Versi terbaru yang dipakai.</p></details><details><summary>Mata kuliah saya tidak muncul di Tugas saya</summary><p>Jadwal atau nama dosen pengampu belum dimasukkan admin. Hubungi admin akademik.</p></details><details><summary>Saya terlambat mengajukan</summary><p>Tetap bisa diajukan, hanya ditandai terlambat. Segera ajukan dan beri kabar lewat kotak Pesan bila ada alasan.</p></details><details><summary>Muncul "Sesi berakhir"</summary><p>Masuk lagi dengan Google. Sesi berlaku 12 jam.</p></details><details><summary>Saya juga ditugaskan sebagai pengawas ujian</summary><p>Menu <b>Pengawas ujian</b> akan muncul di kiri. Panduan pengawas dibuat terpisah.</p></details><details><summary>Siapa yang bisa dihubungi bila ada kendala?</summary><p>Narahubung: <b>Sdri. Amelia Dwi Rochani, S.Kom., +62 815-1560-3752</b>. Sebutkan nama, mata kuliah, dan tangkapan layar tulisan yang muncul agar cepat dibantu.</p></details></div>
+<footer>Ada kendala? Hubungi narahubung: Sdri. Amelia Dwi Rochani, S.Kom., +62 815-1560-3752. Gambar layar memakai data contoh, bukan data sebenarnya.</footer>
+</div></body></html>
