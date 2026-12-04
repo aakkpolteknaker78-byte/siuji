@@ -157,6 +157,7 @@
             <span class="judul-app">SIUJI</span>
             <span class="chip">${esc(S.config.periode_nama || 'Periode aktif')}</span>
             <div class="ruang">
+              <button class="btn kecil" type="button" id="btnPanduan" aria-label="Panduan singkat">?</button>
               <button class="btn kecil" type="button" id="btnTema" aria-label="Ganti tema terang/gelap">◐</button>
               <span class="avatar" aria-hidden="true">${esc(inisial)}</span>
               <button class="btn kecil" type="button" id="btnKeluar">Keluar</button>
@@ -169,6 +170,7 @@
     $('#btnMenu').onclick = () => { S.terbuka = !S.terbuka; render(); };
     $('#btnTema').onclick = () => { const t = (localStorage.getItem('siuji_tema') || 'gelap') === 'gelap' ? 'terang' : 'gelap'; localStorage.setItem('siuji_tema', t); render(); };
     $('#btnKeluar').onclick = keluar;
+    $('#btnPanduan').onclick = () => panduanSingkat();
     $$('[data-menu]').forEach(b => b.onclick = () => { S.menu = b.dataset.menu; S.detailMk = null; S.terbuka = false; location.hash = '#/' + S.menu; render(); });
     $$('[data-lainnya]').forEach(b => b.onclick = () => { S.terbuka = true; render(); });
     const bagian = { beranda: isiBeranda, tugas: isiTugas, verifikasi: isiVerifikasi, cocokkan: isiCocokkan, mk: isiMk, paket: isiPaket, pengawas: isiPengawas, keuangan: isiKeuangan, pengguna: isiPengguna, persetujuan: isiPersetujuan, amplop: isiAmplop };
@@ -263,10 +265,46 @@
     S.detailMk = null;
     if (MENU.some(m => m.id === h)) S.menu = h;
   }
+
+  /* ---------- panduan singkat (pop-up) ---------- */
+  function peranPanduan() {
+    const u = S.user || {}, r = (u.roles || []).map(x => x.peran), a = [];
+    if (u.keuangan || u.superAdmin) a.push('keuangan');
+    if (u.admin || u.superAdmin) a.push('admin');
+    if (r.includes('Admin Prodi') || u.superAdmin) a.push('adminprodi');
+    if (r.includes('Sesprodi') || r.includes('Kaprodi') || u.superAdmin) a.push('prodi');
+    a.push('dosen');
+    return a;
+  }
+  function panduanSingkat() {
+    const P = window.SIUJI_PANDUAN; if (!P || !S.user) return;
+    const daftar = peranPanduan(), tautan = (window.SIUJI_CONFIG || {}).PANDUAN_URL || {};
+    let aktif = daftar[0];
+    const m = modal('Panduan singkat', '<div id="pgIsi"></div>', (w) => {
+      const gambar = () => {
+        const d = P.peran[aktif];
+        w.querySelector('#pgIsi').innerHTML = `
+          ${daftar.length > 1 ? `<div class="baris-tombol" style="margin-bottom:8px">${daftar.map(k => `<button type="button" class="btn kecil ${k === aktif ? 'utama' : ''}" data-pg="${k}">${esc(P.peran[k].nama)}</button>`).join('')}</div>` : ''}
+          <ol style="padding-left:20px;display:grid;gap:8px;margin:0 0 12px">${d.langkah.map(x => `<li>${x}</li>`).join('')}</ol>
+          ${tautan[aktif] ? `<p><a class="btn kecil" href="${esc(tautan[aktif])}" target="_blank" rel="noopener">Panduan lengkap ${esc(d.nama)} ↗</a></p>` : ''}
+          <p class="petunjuk">Tombol <b>◐</b> mengganti tema gelap/terang. Ada kendala? Hubungi ${esc(P.kontak)}.</p>
+          <label class="cek" style="display:flex;gap:10px;align-items:flex-start;font-weight:600"><input type="checkbox" id="pgLagi"> Jangan tampilkan lagi saat saya masuk</label>`;
+        w.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { aktif = b.dataset.pg; gambar(); });
+        w.querySelector('#pgLagi').onchange = e => { try { localStorage.setItem('siuji_panduan_' + S.user.email, e.target.checked ? '1' : ''); } catch (x) { /* abaikan */ } };
+        w.querySelector('#pgLagi').checked = (() => { try { return !!localStorage.getItem('siuji_panduan_' + S.user.email); } catch (x) { return false; } })();
+      };
+      gambar();
+    });
+    return m;
+  }
+  function tawarkanPanduan() {
+    try { if (S.user && !localStorage.getItem('siuji_panduan_' + S.user.email)) setTimeout(panduanSingkat, 400); } catch (x) { /* abaikan */ }
+  }
   async function mulaiAplikasi() {
     aturDariHash();
     await kerjakan(() => muatAwal());
     render();
+    tawarkanPanduan();
   }
 
   async function keluar() {
@@ -1529,6 +1567,7 @@
       await kerjakan(() => muatAwal());
       aturDariHash();
       render();
+      tawarkanPanduan();
     } catch (x) {
       API.setToken('');
       renderMasuk();

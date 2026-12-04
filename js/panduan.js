@@ -1,0 +1,31 @@
+/* Isi panduan singkat per peran (muncul sebagai pop-up di dalam aplikasi).
+ * Ubah teks di sini bila alur berubah. Tautan panduan lengkap diatur di config.js (PANDUAN_URL), opsional. */
+window.SIUJI_PANDUAN = {
+  kontak: 'Sdri. Amelia Dwi Rochani, S.Kom., +62 815-1560-3752',
+  peran: {
+    dosen: { nama: 'Dosen', langkah: [
+      'Buka menu <b>Tugas saya</b>, lalu pilih mata kuliah Anda.',
+      'Klik <b>Unggah dokumen</b>: Dok 1 (Naskah Ujian Lengkap, dengan kunci jawaban dan rubrik) dan Dok 2 (Naskah Ujian Cetak, PDF tanpa kunci).',
+      'Setelah kedua dokumen terunggah, klik <b>Ajukan</b> sebelum batas pengajuan di Beranda.',
+      'Pantau statusnya. Bila <b>Perlu Revisi</b>, baca catatan pemeriksa, perbaiki, unggah ulang, lalu ajukan lagi.'] },
+    prodi: { nama: 'Sesprodi / Kaprodi', langkah: [
+      'Buka menu <b>Verifikasi</b> dan pilih MK di kolom Antrean.',
+      '<b>Buka dokumennya dulu</b> (Sesprodi: Dok 1 dan Dok 2; Kaprodi: Dok 1). Tanpa itu tombol Setujui ditolak.',
+      'Sesprodi mencentang 6 butir checklist; Kaprodi cukup meninjau.',
+      'Klik <b>Setujui</b>, atau tulis catatan lalu <b>Minta revisi</b> agar dosen memperbaiki.'] },
+    adminprodi: { nama: 'Admin Prodi', langkah: [
+      'Tunggu MK berstatus <b>Diterima</b> (naskah sudah diterima dari percetakan).',
+      'Buka menu <b>Siap amplop</b> dan klik <b>Tandai siap amplop</b> pada MK prodi Anda.',
+      'Centang tiga hal: naskah sesuai label, daftar hadir ada, berita acara ada, lalu simpan.'] },
+    admin: { nama: 'Admin Akademik', langkah: [
+      'Menu <b>Mata kuliah</b> → <b>Impor jadwal</b> (CSV) untuk memasukkan MK dan jadwal.',
+      'Menu <b>Cocokkan naskah</b>: buka Dok 2, isi eksemplar dan halaman, klik <b>Cocok · siap cetak</b>.',
+      'Menu <b>Paket cetak</b>: centang MK, <b>Buat paket cetak</b>, kirim ke percetakan, lalu <b>Tandai dicetak</b>.',
+      'Di <b>Mata kuliah</b>, klik <b>Terima naskah dari percetakan</b>. Lalu cetak label di menu <b>Siap amplop</b>.'] },
+    keuangan: { nama: 'Keuangan', langkah: [
+      'Buka menu <b>Honor &amp; plafon</b>.',
+      'Isi plafon cetak, harga lembar, dan plafon honor pengawas, lalu <b>Simpan plafon</b>.',
+      'Bila ada anggaran pengawas yang diajukan, klik <b>Setujui</b> atau <b>Tolak</b> pada kartu Anggaran pengawas.',
+      'Pilih tarif PPh tiap pengawas (0%, 5%, 15%), lalu <b>Kunci rekap honor (final)</b>.'] },
+  },
+};
