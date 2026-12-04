@@ -5,7 +5,7 @@ window.SIUJI_PANDUAN = {
   peran: {
     dosen: { nama: 'Dosen', langkah: [
       'Buka menu <b>Tugas saya</b>, lalu pilih mata kuliah Anda.',
-      'Klik <b>Unggah dokumen</b>: Dok 1 (Naskah Ujian Lengkap, dengan kunci jawaban dan rubrik) dan Dok 2 (Naskah Ujian Cetak, PDF tanpa kunci).',
+      'Unduh dulu <b>template naskah &amp; rubrik</b> (tombol di halaman Tugas saya), isi, lalu klik <b>Unggah dokumen</b>: Dok 1 (Naskah Ujian Lengkap, dengan kunci jawaban dan rubrik) dan Dok 2 (Naskah Ujian Cetak, PDF tanpa kunci).',
       'Setelah kedua dokumen terunggah, klik <b>Ajukan</b> sebelum batas pengajuan di Beranda.',
       'Pantau statusnya. Bila <b>Perlu Revisi</b>, baca catatan pemeriksa, perbaiki, unggah ulang, lalu ajukan lagi.'] },
     prodi: { nama: 'Sesprodi / Kaprodi', langkah: [

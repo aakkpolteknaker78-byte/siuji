@@ -35,7 +35,7 @@
   const adaPeranPejabat = () => !!S.user && (S.user.roles || []).some(r => r.peran === 'Sesprodi' || r.peran === 'Kaprodi');
   const MENU = [
     { id: 'beranda', label: 'Beranda', ikon: '▦', tampil: () => true },
-    { id: 'tugas', label: 'Tugas saya', ikon: '✎', tampil: () => adaPeranPejabat() || S.mk.some(m => m.saya_dosen || m.tahap_saya) },
+    { id: 'tugas', label: 'Tugas saya', ikon: '✎', tampil: () => adaPeranPejabat() || S.sebagai === 'Dosen' || S.mk.some(m => m.saya_dosen || m.tahap_saya) },
     { id: 'mk', label: 'Mata kuliah', ikon: '▤', tampil: () => !!S.user && (S.user.admin || S.user.superAdmin || S.user.monitor || S.user.wadir || S.user.spm) },
     { id: 'verifikasi', label: 'Verifikasi', ikon: '☑', tampil: () => adaPeranPejabat() || S.mk.some(m => m.tahap_saya === 'Sesprodi' || m.tahap_saya === 'Kaprodi') },
     { id: 'cocokkan', label: 'Cocokkan naskah', ikon: '⇄', tampil: () => !!S.user && (S.user.admin || S.user.superAdmin) },
@@ -119,8 +119,29 @@
     terapkanBoot(d);
     return d;
   }
+  /** "Lihat sebagai" (Super Admin): hanya mengubah menu dan panduan yang tampil. Hak akses data tetap milik akun asli. */
+  const PERAN_SEBAGAI = ['Dosen', 'Sesprodi', 'Kaprodi', 'Admin Prodi', 'Admin Akademik', 'Pengelola Pengawas', 'Admin Keuangan', 'Wadir I', 'Tim SPM'];
+  S.sebagai = (() => { try { return sessionStorage.getItem('siuji_sebagai') || ''; } catch (x) { return ''; } })();
+  function berpura(u, peran) {
+    if (!u || !u.superAdmin || !PERAN_SEBAGAI.includes(peran)) { S.sebagai = ''; return u; }
+    const o = Object.assign({}, u, { superAdmin: false, admin: false, pengelola: false, keuangan: false, monitor: false, wadir: false, spm: false, semuaProdi: false, pengawasSaya: false, roles: peran === 'Dosen' ? [] : [{ peran, prodi: 'K3' }] });
+    if (peran === 'Admin Akademik') { o.admin = true; o.monitor = true; o.semuaProdi = true; }
+    if (peran === 'Pengelola Pengawas') { o.pengelola = true; o.semuaProdi = true; }
+    if (peran === 'Admin Keuangan') { o.keuangan = true; o.monitor = true; o.semuaProdi = true; }
+    if (peran === 'Wadir I') { o.wadir = true; o.monitor = true; o.semuaProdi = true; }
+    if (peran === 'Tim SPM') { o.spm = true; o.monitor = true; o.semuaProdi = true; }
+    if (['Sesprodi', 'Kaprodi', 'Admin Prodi'].includes(peran)) o.monitor = true;
+    return o;
+  }
+  function pilihSebagai(peran) {
+    S.sebagai = peran || '';
+    try { sessionStorage.setItem('siuji_sebagai', S.sebagai); } catch (x) { /* abaikan */ }
+    S.user = berpura(S.userAsli, S.sebagai);
+    S.menu = 'beranda'; S.detailMk = null; location.hash = '#/beranda'; render();
+  }
+
   function terapkanBoot(d) {
-    S.user = d.user; S.config = d.config; S.mk = d.mk || []; S.butir = d.butir_pemeriksa || [];
+    S.userAsli = d.user; S.user = berpura(d.user, S.sebagai); S.config = d.config; S.mk = d.mk || []; S.butir = d.butir_pemeriksa || [];
   }
   async function segarkan() {
     API.bersihkan();
@@ -157,12 +178,14 @@
             <span class="judul-app">SIUJI</span>
             <span class="chip">${esc(S.config.periode_nama || 'Periode aktif')}</span>
             <div class="ruang">
+              ${S.userAsli && S.userAsli.superAdmin ? `<select id="selSebagai" aria-label="Lihat sebagai peran" class="pilih-sebagai"><option value="">Lihat sebagai: saya (Super Admin)</option>${PERAN_SEBAGAI.map(p => `<option value="${esc(p)}" ${S.sebagai === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>` : ''}
               <button class="btn kecil" type="button" id="btnPanduan" aria-label="Panduan singkat">?</button>
               <button class="btn kecil" type="button" id="btnTema" aria-label="Ganti tema terang/gelap">◐</button>
               <span class="avatar" aria-hidden="true">${esc(inisial)}</span>
               <button class="btn kecil" type="button" id="btnKeluar">Keluar</button>
             </div>
           </header>
+          ${S.sebagai ? `<div class="pita kuning" role="status" style="margin:10px 16px 0"><span>Anda melihat tampilan peran <b>${esc(S.sebagai)}</b>. Hanya menu yang berubah; tombol tetap bekerja sebagai Super Admin.</span></div>` : ''}
           <main class="isi" id="isi" tabindex="-1"></main>
         </div>
         ${bilahBawah}
@@ -171,6 +194,7 @@
     $('#btnTema').onclick = () => { const t = (localStorage.getItem('siuji_tema') || 'gelap') === 'gelap' ? 'terang' : 'gelap'; localStorage.setItem('siuji_tema', t); render(); };
     $('#btnKeluar').onclick = keluar;
     $('#btnPanduan').onclick = () => panduanSingkat();
+    if ($('#selSebagai')) $('#selSebagai').onchange = e => pilihSebagai(e.target.value);
     $$('[data-menu]').forEach(b => b.onclick = () => { S.menu = b.dataset.menu; S.detailMk = null; S.terbuka = false; location.hash = '#/' + S.menu; render(); });
     $$('[data-lainnya]').forEach(b => b.onclick = () => { S.terbuka = true; render(); });
     const bagian = { beranda: isiBeranda, tugas: isiTugas, verifikasi: isiVerifikasi, cocokkan: isiCocokkan, mk: isiMk, paket: isiPaket, pengawas: isiPengawas, keuangan: isiKeuangan, pengguna: isiPengguna, persetujuan: isiPersetujuan, amplop: isiAmplop };
@@ -311,7 +335,7 @@
   async function keluar() {
     try { await API.panggil('keluar', {}); } catch (e) { /* sesi sudah habis; tetap keluar lokal */ }
     API.setToken(''); API.bersihkan();
-    S.user = null; S.mk = []; location.hash = '';
+    S.user = null; S.userAsli = null; S.sebagai = ''; try { sessionStorage.removeItem('siuji_sebagai'); } catch (x) { /* abaikan */ } S.mk = []; location.hash = '';
     renderMasuk();
   }
 
@@ -509,7 +533,7 @@
   function isiTugas(el) {
     const daftar = S.mk.filter(m => m.saya_dosen || m.tahap_saya);
     el.innerHTML = `<div class="salam"><div><h1>Tugas saya</h1>
-      <p>${daftar.length} MK yang Anda ampu atau verifikasi. ${S.config.batas_soal ? 'Batas pengajuan ' + tglWaktuBatas() + '.' : ''}</p></div></div>
+      <p>${daftar.length} MK yang Anda ampu atau verifikasi. ${S.config.batas_soal ? 'Batas pengajuan ' + tglWaktuBatas() + '.' : ''} ${tautanTemplate()}</p></div></div>
       <div class="kisi-mk">${daftar.length ? daftar.map(kartuTugas).join('') : '<div class="kartu">Belum ada tugas. MK akan muncul di sini saat perlu tindakan Anda.</div>'}</div>`;
   }
 
@@ -773,11 +797,15 @@
     el.querySelectorAll('[data-aksi]').forEach(b => b.onclick = () => { tutup(); aksiMk(b.dataset.aksi, b.dataset.id); });
   }
 
+  const TEMPLATE_URL = 'templat/Template%20Naskah%20Ujian%20dan%20Rubrik%20Penilaian%20UAS.docx';
+  const tautanTemplate = (kelas) => `<a class="btn ${kelas || 'kecil'}" href="${TEMPLATE_URL}" download>Unduh template naskah &amp; rubrik</a>`;
+
   function tombolMk(m) {
     const st = m.status;
     const btn = [];
     const bisaUnggah = (m.saya_dosen || m.bisa_kelola) && [ST.BELUM, ST.REVISI, ST.NASKAH_FIX].includes(st);
     if (bisaUnggah) {
+      btn.push(tautanTemplate());
       btn.push(`<button class="btn kecil" data-aksi="unggah" data-id="${esc(m.id_mk)}" type="button">Unggah dokumen</button>`);
       btn.push(`<button class="btn kecil utama" data-aksi="ajukan" data-id="${esc(m.id_mk)}" type="button">Ajukan</button>`);
     }
@@ -831,6 +859,7 @@
     modal(`Unggah dokumen · ${m.kode}`, `
       <form class="formulir" id="fUnggah" novalidate>
         <p class="petunjuk">Dok 1 = Naskah Ujian Lengkap (PDF atau DOCX). Dok 2 = Naskah Ujian Cetak (PDF saja, tanpa kunci jawaban dan rubrik).</p>
+        <p>${tautanTemplate()}</p>
         <label>Jenis dokumen<select name="jenis"><option value="soal">Dok 1 · Naskah Ujian Lengkap</option><option value="naskah">Dok 2 · Naskah Ujian Cetak</option></select></label>
         <label>Berkas<input type="file" name="berkas" accept=".pdf,.docx" required></label>
         <label class="baris-tombol" style="font-weight:600"><input type="checkbox" name="pernyataan" required> Saya menyatakan dokumen ini sudah sesuai dan Dok 2 tidak memuat kunci jawaban atau rubrik.</label>
