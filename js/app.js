@@ -285,7 +285,7 @@
       const gambar = () => {
         const d = P.peran[aktif];
         w.querySelector('#pgIsi').innerHTML = `
-          ${daftar.length > 1 ? `<div class="baris-tombol" style="margin-bottom:8px">${daftar.map(k => `<button type="button" class="btn kecil ${k === aktif ? 'utama' : ''}" data-pg="${k}">${esc(P.peran[k].nama)}</button>`).join('')}</div>` : ''}
+          ${daftar.length > 1 ? `<div class="tab-peran" role="group" aria-label="Pilih peran">${daftar.map(k => `<button type="button" aria-pressed="${k === aktif}" data-pg="${k}">${esc(P.peran[k].nama)}</button>`).join('')}</div>` : ''}
           <ol style="padding-left:20px;display:grid;gap:8px;margin:0 0 12px">${d.langkah.map(x => `<li>${x}</li>`).join('')}</ol>
           ${tautan[aktif] ? `<p><a class="btn kecil" href="${esc(tautan[aktif])}" target="_blank" rel="noopener">Panduan lengkap ${esc(d.nama)} ↗</a></p>` : ''}
           <p class="petunjuk">Tombol <b>◐</b> mengganti tema gelap/terang. Ada kendala? Hubungi ${esc(P.kontak)}.</p>
