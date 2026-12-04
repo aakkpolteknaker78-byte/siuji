@@ -45,7 +45,25 @@
     { id: 'keuangan', label: 'Honor & plafon', ikon: '₨', tampil: () => !!S.user && (S.user.keuangan || S.user.superAdmin) },
     { id: 'pengguna', label: 'Pengguna & peran', ikon: '☺', tampil: () => !!S.user && (S.user.admin || S.user.superAdmin) },
     { id: 'persetujuan', label: 'Persetujuan & periode', ikon: '✔', tampil: () => !!S.user && S.user.superAdmin },
+    { id: 'bantuan', label: 'Bantuan', ikon: '?', tampil: () => true },
   ];
+  /** MK yang menunggu tindakan dosen ini sendiri (pemegang naskah atau belum ada pemegang). */
+  function perluTindakanDosen(m) {
+    return !!m.saya_dosen && !!m.bisa_kerja && [ST.BELUM, ST.REVISI, ST.NASKAH, ST.NASKAH_FIX].includes(m.status || ST.BELUM);
+  }
+  /** Angka "perlu tindakan Anda" per menu; 0 = tanpa angka. */
+  function hitungMenu(id) {
+    if (!S.user) return 0;
+    const u = S.user, mk = S.mk || [];
+    if (id === 'tugas') return mk.filter(perluTindakanDosen).length + mk.filter(m => m.tahap_saya).length;
+    if (id === 'verifikasi') return mk.filter(m => m.tahap_saya).length;
+    if (id === 'cocokkan') return (u.admin || u.superAdmin) ? mk.filter(m => m.status === ST.COCOK).length : 0;
+    if (id === 'paket') return (u.admin || u.superAdmin) ? mk.filter(m => m.status === ST.SIAP).length : 0;
+    if (id === 'amplop') return mk.filter(m => m.status === ST.DITERIMA && bisaSiapAmplop(m)).length;
+    if (id === 'persetujuan') return u.superAdmin ? mk.filter(m => m.lembar_izin === 'Menunggu').length : 0;
+    return 0;
+  }
+  const angkaMenu = id => { const n = hitungMenu(id); return n ? `<span class="hitung-menu" aria-label="${n} perlu tindakan">${n > 99 ? '99+' : n}</span>` : ''; };
   function menuTampil() {
     const sembunyi = String((S.config && S.config.menu_sembunyi) || '').split(',').map(x => x.trim()).filter(Boolean);
     return MENU.filter(m => m.aktif !== false && m.tampil() && !sembunyi.includes(m.id));
@@ -72,6 +90,28 @@
   function pita(status) {
     const w = WARNA[status] || 'abu';
     return `<div class="pita ${w}" role="status"><span>${esc(status || ST.BELUM)}</span></div>`;
+  }
+  /** Pita status MK; saat menunggu Sesprodi/Kaprodi ditambah nama pejabatnya. */
+  function pitaMk(m, kelas) {
+    const st = m.status || ST.BELUM, w = WARNA[st] || 'abu';
+    const teks = m.menunggu ? `${st}: ${m.menunggu}` : st;
+    return `<div class="pita ${w}${kelas ? ' ' + kelas : ''}" role="status"><span>${esc(teks)}</span>`;
+  }
+  /** Ringkasan Dok 1 / Dok 2 untuk kartu. */
+  function ringkasDok(m) {
+    if (m.status === ST.TANPA) return '<small>Tanpa cetak</small>';
+    const d1 = m.soal ? `<span class="ok-teks">Dok 1 ✓ v${m.soal.versi}</span>` : '<span class="belum-teks">Dok 1 belum</span>';
+    const d2 = m.naskah ? `<span class="ok-teks">Dok 2 ✓ v${m.naskah.versi}</span>` : '<span class="belum-teks">Dok 2 belum</span>';
+    return `<small class="ringkas-dok">${d1} · ${d2}</small>`;
+  }
+  /** Info kuota lembar Dok 2: null bila kuota belum diatur. */
+  function infoKuota(m) {
+    const hal = m.naskah && m.naskah.halaman, kuota = m.kuota || 0;
+    if (!kuota) return hal ? { kelas: '', teks: `Naskah ${hal} lembar.` } : null;
+    if (!hal) return { kelas: '', teks: `Kuota ${kuota} lembar per naskah (cetak satu sisi).` };
+    if (hal <= kuota) return { kelas: 'hijau', teks: `Naskah ${hal} lembar · kuota ${kuota} lembar ✓` };
+    const izin = m.lembar_izin === 'Disetujui' ? ' Sudah disetujui Subbag AAKK.' : m.lembar_izin === 'Menunggu' ? ' Menunggu persetujuan Subbag AAKK.' : m.lembar_izin === 'Ditolak' ? ' Ditolak Subbag AAKK: kurangi halaman lalu unggah ulang.' : ' Saat Ajukan, isi alasan untuk persetujuan Subbag AAKK.';
+    return { kelas: m.lembar_izin === 'Disetujui' ? 'hijau' : 'kuning', teks: `Naskah ${hal} lembar, melebihi kuota ${kuota} lembar.${izin}` };
   }
   function lencana(status) { return `<span class="lencana ${WARNA[status] || ''}">${esc(status || ST.BELUM)}</span>`; }
 
@@ -158,7 +198,7 @@
     if (!menuAktif.some(m => m.id === S.menu)) S.menu = 'beranda';
     const bawahMenu = menuAktif.length > 5 ? menuAktif.slice(0, 4) : menuAktif;
     const bilahBawah = `<nav class="bilah-bawah" aria-label="Menu cepat">
-      ${bawahMenu.map(m => `<button type="button" data-menu="${m.id}" ${S.menu === m.id ? 'aria-current="page"' : ''}><span aria-hidden="true">${m.ikon}</span><span>${esc(m.label)}</span></button>`).join('')}
+      ${bawahMenu.map(m => `<button type="button" data-menu="${m.id}" ${S.menu === m.id ? 'aria-current="page"' : ''}><span aria-hidden="true">${m.ikon}</span><span>${esc(m.label)}</span>${angkaMenu(m.id)}</button>`).join('')}
       ${menuAktif.length > 5 ? `<button type="button" data-lainnya aria-expanded="${S.terbuka}"><span aria-hidden="true">≡</span><span>Lainnya</span></button>` : ''}
     </nav>`;
     const inisial = (S.user.nama || '?').split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase();
@@ -169,7 +209,7 @@
           <div class="merek"><img class="logo logo-d" src="img/logo-gelap.png" alt=""><img class="logo logo-t" src="img/logo-terang.png" alt=""><div><b>SIUJI</b><small>Polteknaker</small></div></div>
           <nav class="menu">
             ${menuAktif.map(m => `<button type="button" data-menu="${m.id}" ${S.menu === m.id ? 'aria-current="page"' : ''}>
-              <span aria-hidden="true">${m.ikon}</span>${esc(m.label)}</button>`).join('')}
+              <span aria-hidden="true">${m.ikon}</span>${esc(m.label)}${angkaMenu(m.id)}</button>`).join('')}
           </nav>
         </aside>
         <div class="utama">
@@ -179,7 +219,10 @@
             <span class="chip">${esc(S.config.periode_nama || 'Periode aktif')}</span>
             <div class="ruang">
               ${S.userAsli && S.userAsli.superAdmin ? `<select id="selSebagai" aria-label="Lihat sebagai peran" class="pilih-sebagai"><option value="">Lihat sebagai: saya (Super Admin)</option>${PERAN_SEBAGAI.map(p => `<option value="${esc(p)}" ${S.sebagai === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>` : ''}
-              <button class="btn kecil tombol-panduan" type="button" id="btnPanduan" aria-label="Panduan singkat" title="Panduan singkat">?</button>
+              <button class="btn kecil lonceng" type="button" id="btnLonceng" aria-label="Notifikasi${S.notif && S.notif.belum ? ', ' + S.notif.belum + ' belum dibaca' : ''}" title="Notifikasi">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+                ${S.notif && S.notif.belum ? `<span class="lencana-notif">${S.notif.belum > 99 ? '99+' : S.notif.belum}</span>` : ''}</button>
+              <button class="btn kecil tombol-panduan" type="button" id="btnPanduan" aria-label="Bantuan dan pertanyaan umum" title="Bantuan">?</button>
               <button class="btn kecil" type="button" id="btnTema" aria-label="Ganti tema terang/gelap">◐</button>
               <span class="avatar" aria-hidden="true">${esc(inisial)}</span>
               <button class="btn kecil" type="button" id="btnKeluar">Keluar</button>
@@ -193,13 +236,15 @@
     $('#btnMenu').onclick = () => { S.terbuka = !S.terbuka; render(); };
     $('#btnTema').onclick = () => { const t = (localStorage.getItem('siuji_tema') || 'gelap') === 'gelap' ? 'terang' : 'gelap'; localStorage.setItem('siuji_tema', t); render(); };
     $('#btnKeluar').onclick = keluar;
-    $('#btnPanduan').onclick = () => panduanSingkat();
+    $('#btnLonceng').onclick = bukaLonceng;
+    $('#btnPanduan').onclick = () => { S.menu = 'bantuan'; S.detailMk = null; S.terbuka = false; location.hash = '#/bantuan'; render(); };
     if ($('#selSebagai')) $('#selSebagai').onchange = e => pilihSebagai(e.target.value);
     $$('[data-menu]').forEach(b => b.onclick = () => { S.menu = b.dataset.menu; S.detailMk = null; S.terbuka = false; location.hash = '#/' + S.menu; render(); });
     $$('[data-lainnya]').forEach(b => b.onclick = () => { S.terbuka = true; render(); });
-    const bagian = { beranda: isiBeranda, tugas: isiTugas, verifikasi: isiVerifikasi, cocokkan: isiCocokkan, mk: isiMk, paket: isiPaket, pengawas: isiPengawas, keuangan: isiKeuangan, pengguna: isiPengguna, persetujuan: isiPersetujuan, amplop: isiAmplop };
-    if (S.detailMk) isiDetailMk($('#isi'), S.detailMk);
+    const bagian = { beranda: isiBeranda, tugas: isiTugas, verifikasi: isiVerifikasi, cocokkan: isiCocokkan, mk: isiMk, paket: isiPaket, pengawas: isiPengawas, keuangan: isiKeuangan, pengguna: isiPengguna, persetujuan: isiPersetujuan, amplop: isiAmplop, bantuan: isiBantuan };
+    if (S.detailMk) { isiDetailMk($('#isi'), S.detailMk); bacaKabarMk(S.detailMk); }
     else (bagian[S.menu] || isiBeranda)($('#isi'));
+    perbaruiPesanMk();
   }
 
   function renderMasuk() {
@@ -226,7 +271,9 @@
           <p class="petunjuk" style="text-align:center;margin:10px 0 0">Belum terdaftar? <button type="button" class="btn kecil" id="btnDaftar">Ajukan pendaftaran</button></p>
         </div>
       </div>
+      <p class="petunjuk" style="text-align:center;margin:12px 0 0"><button type="button" class="btn kecil" id="btnBantuanMasuk">? Bantuan & tanya jawab</button></p>
       <p class="hak-cipta">© 2026 Subbag AAKK. All rights reserved.</p></div></div>`;
+    $('#btnBantuanMasuk').onclick = () => modal('Bantuan', '<div id="bantuanMasuk"></div>', w => gambarBantuan(w.querySelector('#bantuanMasuk'), ['umum'], false));
     $('#fDarurat').onsubmit = async e => {
       e.preventDefault();
       const f = e.target, err = $('#errDarurat'); err.hidden = true;
@@ -315,7 +362,7 @@
           ${daftar.length > 1 ? `<div class="tab-peran" role="group" aria-label="Pilih peran">${daftar.map(k => `<button type="button" aria-pressed="${k === aktif}" data-pg="${k}">${esc(P.peran[k].nama)}</button>`).join('')}</div>` : ''}
           <ol style="padding-left:20px;display:grid;gap:8px;margin:0 0 12px">${d.langkah.map(x => `<li>${x}</li>`).join('')}</ol>
           ${tautan[aktif] ? `<p><a class="btn kecil" href="${esc(tautan[aktif])}" target="_blank" rel="noopener">Panduan lengkap ${esc(d.nama)} ↗</a></p>` : ''}
-          <p class="petunjuk">Tombol <b>◐</b> mengganti tema gelap/terang. Ada kendala? Hubungi ${esc(P.kontak)}.</p>
+          <p class="petunjuk">Tombol <b>◐</b> mengganti tema gelap/terang. Ada pertanyaan lain? Buka menu <b>Bantuan</b> (tombol <b>?</b> di kanan atas) berisi tanya jawab lengkap. Kendala lain: hubungi ${esc(P.kontak)}.</p>
           <label class="cek" style="display:flex;gap:10px;align-items:flex-start;font-weight:600"><input type="checkbox" id="pgLagi"> Jangan tampilkan lagi saat saya masuk</label>`;
         w.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { aktif = b.dataset.pg; gambar(); });
         w.querySelector('#pgLagi').onchange = e => { try { localStorage.setItem('siuji_panduan_' + S.user.email, e.target.checked ? '1' : ''); } catch (x) { /* abaikan */ } };
@@ -333,12 +380,13 @@
     await kerjakan(() => muatAwal());
     render();
     tawarkanPanduan();
+    muatNotif(true);
   }
 
   async function keluar() {
     try { await API.panggil('keluar', {}); } catch (e) { /* sesi sudah habis; tetap keluar lokal */ }
     API.setToken(''); API.bersihkan();
-    S.user = null; S.userAsli = null; S.sebagai = ''; try { sessionStorage.removeItem('siuji_sebagai'); } catch (x) { /* abaikan */ } S.mk = []; location.hash = '';
+    S.user = null; S.userAsli = null; S.notif = null; S.sebagai = ''; try { sessionStorage.removeItem('siuji_sebagai'); } catch (x) { /* abaikan */ } S.mk = []; location.hash = '';
     renderMasuk();
   }
 
@@ -521,12 +569,15 @@
   function kartuTugas(m) {
     const st = m.status || ST.BELUM;
     const jadwal = (m.kelas || []).map(k => `${tglIndo(k.tgl)} · ${esc(k.jam)} · ${esc(k.ruang)}`).join('<br>') || 'Jadwal belum diunggah';
-    const peran = m.tahap_saya ? `<span class="lencana biru">Tahap Anda: ${esc(m.tahap_saya)}</span>` : '';
+    const peran = (m.tahap_saya ? `<span class="lencana biru">Perlu tindakan Anda: ${esc(m.tahap_saya)}</span>` : '')
+      + (perluTindakanDosen(m) ? '<span class="lencana kuning">Perlu tindakan Anda</span>' : '') + `<span data-pesan-mk="${esc(m.id_mk)}"></span>`;
     return `<article class="mk tugas" aria-label="${esc(m.kode)} ${esc(m.nama)}">
-      ${pita(st)}
+      ${pitaMk(m)}</div>
       <div class="kepala">
         <b>${esc(m.kode)} · ${esc(m.nama)}</b>
         <small>${esc(m.prodi)} · ${m.sks || '—'} SKS · ${jadwal}</small>
+        ${ringkasDok(m)}
+        ${m.pengaju ? `<small>Naskah ditangani: ${esc(m.pengaju)}${m.saya_dosen && !m.bisa_kerja ? ' · Anda hanya bisa melihat' : ''}</small>` : ''}
         <div class="baris-tombol">${peran}${mkTerlambat(m) ? ' <span class="lencana merah">Terlambat</span>' : ''}</div>
       </div>
       ${tahapHtml(st)}
@@ -545,24 +596,43 @@
     const m = S.mk.find(x => x.id_mk === idMk);
     if (!m) { el.innerHTML = `<div class="kartu">MK tidak ditemukan atau tidak bisa Anda lihat. <a href="#/tugas">Kembali ke Tugas saya</a></div>`; return; }
     const st = m.status || ST.BELUM;
-    const dokKartu = (judul, ada, versi, lihat, bisaLihat) => `<section class="kartu dok">
-      <div class="dok-kepala"><h2>${judul}</h2>${ada ? `<span class="lencana hijau">Versi ${versi.versi || 1}</span>` : '<span class="lencana abu">Belum ada</span>'}</div>
-      ${ada ? `<p class="petunjuk">${esc(versi.nama || '')} · ${waktuIndo(versi.waktu)}</p>` : '<p class="petunjuk">Belum ada berkas diunggah.</p>'}
-      ${ada && bisaLihat ? `<div class="baris-tombol"><button class="btn kecil" type="button" data-aksi="${lihat}" data-id="${esc(m.id_mk)}">Lihat</button></div>` : ''}
+    const bisaUbah = (m.bisa_kerja || m.bisa_kelola);
+    const bisaSoal = bisaUbah && [ST.BELUM, ST.REVISI].includes(st);
+    const bisaNaskah = bisaUbah && [ST.BELUM, ST.REVISI, ST.NASKAH, ST.NASKAH_FIX].includes(st);
+    const bisaAjukan = bisaUbah && [ST.BELUM, ST.REVISI, ST.NASKAH, ST.NASKAH_FIX].includes(st);
+    const kq = infoKuota(m);
+    const versiTeks = v => `<p class="petunjuk">Versi ${v.versi || 1} · ${esc(v.nama || '')} · ${waktuIndo(v.waktu)}</p>`;
+    const tb = (aksi, label, utama) => `<button class="btn kecil${utama ? ' utama' : ''}" type="button" data-aksi="${aksi}" data-id="${esc(m.id_mk)}">${label}</button>`;
+    const kartuDok1 = `<section class="kartu dok">
+      <div class="dok-kepala"><h2>Dok 1 · Naskah Ujian Lengkap</h2>${m.soal ? '<span class="lencana hijau">Ada</span>' : '<span class="lencana abu">Belum ada</span>'}</div>
+      <p class="petunjuk">Soal + kunci jawaban + rubrik penilaian. PDF atau DOCX.</p>
+      ${m.soal ? versiTeks(m.soal) : ''}
+      <div class="baris-tombol">${bisaSoal ? tb('template', 'Unduh template') + tb('unggah-soal', m.soal ? 'Unggah versi baru' : 'Unggah Dok 1', !m.soal) : ''}${m.soal ? tb('lihat-soal', 'Lihat') : ''}</div>
     </section>`;
+    const kartuDok2 = `<section class="kartu dok">
+      <div class="dok-kepala"><h2>Dok 2 · Naskah Ujian Cetak</h2>${m.naskah ? '<span class="lencana hijau">Ada</span>' : '<span class="lencana abu">Belum ada</span>'}</div>
+      <p class="petunjuk">Soal saja, tanpa kunci jawaban dan rubrik. PDF A4. Dok 2 inilah yang dicetak.</p>
+      ${m.naskah ? versiTeks(m.naskah) : ''}
+      ${kq ? `<p class="info-kuota ${kq.kelas}">${esc(kq.teks)}</p>` : ''}
+      <div class="baris-tombol">${bisaNaskah ? tb('unggah-naskah', m.naskah ? 'Unggah versi baru' : 'Unggah Dok 2', !m.naskah && !!m.soal) : ''}${m.naskah && m.bisa_buka ? tb('lihat-naskah', 'Lihat') : ''}</div>
+    </section>`;
+    const blokAjukan = bisaAjukan ? `<section class="kartu ajukan-blok">
+      <p class="petunjuk">${m.soal && m.naskah ? 'Dok 1 dan Dok 2 sudah ada. Periksa sekali lagi, lalu ajukan.' : 'Unggah Dok 1 dan Dok 2 dulu, lalu ajukan. Ujian tanpa cetak boleh langsung diajukan.'}${S.config.batas_soal ? ' Batas: ' + tglWaktuBatas() + '.' : ''}</p>
+      <div class="baris-tombol">${tb('ajukan', st === ST.REVISI || st === ST.NASKAH_FIX ? 'Ajukan ulang' : 'Ajukan', true)}</div>
+    </section>` : '';
+    const lain = tombolMk(m).filter(b => !/data-aksi="(template|unggah|ajukan|lihat-soal|lihat-naskah)"/.test(b));
     el.innerHTML = `<nav class="jejak" aria-label="Lokasi"><a href="#/${S.menu === 'mk' ? 'mk' : 'tugas'}">${S.menu === 'mk' ? 'Mata kuliah' : 'Tugas saya'}</a> › <b>${esc(m.kode)}</b></nav>
-      <div class="pita ${WARNA[st] || 'abu'} pita-besar"><span>${esc(st)}</span>
+      ${pitaMk(m, 'pita-besar')}
         ${m.ajukan_terlambat || mkTerlambat(m) ? '<span class="lencana merah">Terlambat</span>' : ''}</div>
       <h1 class="judul-mk">${esc(m.kode)} · ${esc(m.nama)}</h1>
       ${tahapHtml(st)}
       <div class="kisi kisi-2 detail-mk">
         <div class="kisi">
-          ${dokKartu('Dok 1 · Naskah Ujian Lengkap', !!m.soal, m.soal || {}, 'lihat-soal', true)}
-          ${dokKartu('Dok 2 · Naskah Ujian Cetak', !!m.naskah, m.naskah || {}, 'lihat-naskah', !!m.bisa_buka)}
-          <section class="kartu"><h2>Tindakan</h2>
-            <div class="aksi">${tombolMk(m).join('') || '<p class="petunjuk">Tidak ada tindakan untuk Anda saat ini.</p>'}</div>
-            ${m.catatan ? `<p class="petunjuk">Catatan: ${esc(m.catatan)}</p>` : ''}
-          </section>
+          ${m.catatan ? `<section class="kartu catatan-mk"><h2>Catatan pemeriksa</h2><p>${esc(m.catatan)}</p></section>` : ''}
+          ${m.pengaju ? `<p class="petunjuk">Naskah ditangani: <b>${esc(m.pengaju)}</b>${m.saya_dosen && !m.bisa_kerja ? ' · Anda hanya bisa melihat' : ''}</p>` : ''}
+          <div class="kisi kisi-dok">${kartuDok1}${kartuDok2}</div>
+          ${blokAjukan}
+          ${lain.length ? `<section class="kartu"><h2>Tindakan lain</h2><div class="aksi">${lain.join('')}</div></section>` : ''}
         </div>
         <section class="kartu"><h2>Ringkasan MK</h2>
           <ul class="legenda">
@@ -822,7 +892,7 @@
   function tombolMk(m) {
     const st = m.status;
     const btn = [];
-    const bisaUnggah = (m.saya_dosen || m.bisa_kelola) && [ST.BELUM, ST.REVISI, ST.NASKAH_FIX].includes(st);
+    const bisaUnggah = (m.bisa_kerja || m.bisa_kelola) && [ST.BELUM, ST.REVISI, ST.NASKAH_FIX].includes(st);
     if (bisaUnggah) {
       btn.push(`<button class="btn kecil" data-aksi="template" data-id="${esc(m.id_mk)}" type="button">Unduh template</button>`);
       btn.push(`<button class="btn kecil" data-aksi="unggah" data-id="${esc(m.id_mk)}" type="button">Unggah dokumen</button>`);
@@ -848,13 +918,15 @@
     const terlambat = m.ajukan_terlambat ? ' <span class="lencana merah">Terlambat</span>' : '';
     const revisi = m.revisi ? ' <span class="lencana kuning">Perlu revisi</span>' : '';
     return `<article class="mk" aria-label="${esc(m.kode)} ${esc(m.nama)}">
-      ${pita(st)}
+      ${pitaMk(m)}</div>
       <div class="kepala">
         <b>${esc(m.kode)} · ${esc(m.nama)}</b>
         <small>${esc(m.prodi)} · ${m.sks || '—'} SKS · Dosen: ${esc(m.dosen || 'belum ditetapkan')}${terlambat}${revisi}</small>
         <small>${jadwal}</small>
         ${m.eks_total ? `<small>Eksemplar: ${m.eks_total}</small>` : ''}
+        <span data-pesan-mk="${esc(m.id_mk)}"></span>
         ${m.catatan ? `<small>Catatan: ${esc(m.catatan)}</small>` : ''}
+        ${m.pengaju ? `<small>Naskah ditangani: ${esc(m.pengaju)}${m.saya_dosen && !m.bisa_kerja ? ' · Anda hanya bisa melihat' : ''}</small>` : ''}
       </div>
       <div class="aksi">${btn.join('')}</div>
     </article>`;
@@ -864,6 +936,8 @@
     const m = S.mk.find(x => x.id_mk === idMk);
     if (!m) return;
     if (aksi === 'unggah') return formUnggah(m);
+    if (aksi === 'unggah-soal') return formUnggah(m, 'soal');
+    if (aksi === 'unggah-naskah') return formUnggah(m, 'naskah');
     if (aksi === 'ajukan') return formAjukan(m);
     if (aksi === 'lihat-soal') return lihatDok(m, 'soal');
     if (aksi === 'lihat-naskah') return lihatDok(m, 'naskah');
@@ -875,30 +949,39 @@
     if (aksi === 'amplop') return formAmplop(m);
   }
 
-  function formUnggah(m) {
-    modal(`Unggah dokumen · ${m.kode}`, `
+  function formUnggah(m, jenisTetap) {
+    const pilih = !jenisTetap;
+    const judul = jenisTetap === 'soal' ? 'Dok 1 · Naskah Ujian Lengkap' : jenisTetap === 'naskah' ? 'Dok 2 · Naskah Ujian Cetak' : 'Unggah dokumen';
+    modal(`${judul} · ${m.kode}`, `
       <form class="formulir" id="fUnggah" novalidate>
-        <p class="petunjuk">Dok 1 = Naskah Ujian Lengkap (PDF atau DOCX). Dok 2 = Naskah Ujian Cetak (PDF saja, tanpa kunci jawaban dan rubrik).</p>
-        <label>Jenis dokumen<select name="jenis"><option value="soal">Dok 1 · Naskah Ujian Lengkap</option><option value="naskah">Dok 2 · Naskah Ujian Cetak</option></select></label>
-        <label>Berkas<input type="file" name="berkas" accept=".pdf,.docx" required></label>
-        <label class="baris-tombol" style="font-weight:600"><input type="checkbox" name="pernyataan" required> Saya menyatakan dokumen ini sudah sesuai dan Dok 2 tidak memuat kunci jawaban atau rubrik.</label>
+        ${pilih ? `<p class="petunjuk">Dok 1 = Naskah Ujian Lengkap (PDF atau DOCX). Dok 2 = Naskah Ujian Cetak (PDF saja, tanpa kunci jawaban dan rubrik).</p>
+        <label>Jenis dokumen<select name="jenis"><option value="soal">Dok 1 · Naskah Ujian Lengkap</option><option value="naskah">Dok 2 · Naskah Ujian Cetak</option></select></label>`
+        : jenisTetap === 'soal' ? '<p class="petunjuk">Soal, kunci jawaban, dan rubrik penilaian dalam satu berkas. PDF atau DOCX, maksimal 20 MB.</p>'
+        : `<p class="petunjuk">Soal saja, tanpa kunci jawaban dan rubrik. PDF A4, maksimal 20 MB. Jumlah halaman dihitung otomatis${m.kuota ? `; kuota ${m.kuota} lembar per naskah` : ''}.</p>`}
+        <label>Berkas<input type="file" name="berkas" accept="${jenisTetap === 'naskah' ? '.pdf' : '.pdf,.docx'}" required></label>
+        <label class="baris-tombol" style="font-weight:600" ${jenisTetap === 'soal' ? 'hidden' : ''}><input type="checkbox" name="pernyataan" ${jenisTetap === 'soal' ? 'checked' : ''}> Saya menyatakan Dok 2 sama dengan soal di Dok 1 dan tidak memuat kunci jawaban atau rubrik.</label>
         <p class="pesan-error" id="errUnggah" hidden></p>
         <div class="baris-tombol"><button class="btn utama" type="submit">Unggah</button></div>
       </form>`, (w, tutup) => {
       w.querySelector('#fUnggah').onsubmit = async e => {
         e.preventDefault();
-        const f = e.target, berkas = f.berkas.files[0];
-        if (!berkas) return;
-        if (berkas.size > 20 * 1048576) { $('#errUnggah').textContent = 'Berkas maksimal 20 MB.'; $('#errUnggah').hidden = false; return; }
+        const f = e.target, berkas = f.berkas.files[0], er = $('#errUnggah');
+        const jenis = jenisTetap || f.jenis.value;
+        const salah = t => { er.textContent = t; er.hidden = false; };
+        if (!berkas) return salah('Pilih berkas dulu.');
+        if (berkas.size > 20 * 1048576) return salah('Berkas maksimal 20 MB.');
         const ext = berkas.name.split('.').pop().toLowerCase();
-        if (f.jenis.value === 'naskah' && ext !== 'pdf') { $('#errUnggah').textContent = 'Dok 2 harus berformat PDF.'; $('#errUnggah').hidden = false; return; }
+        if (jenis === 'naskah' && ext !== 'pdf') return salah('Dok 2 harus berformat PDF.');
+        if (jenis === 'naskah' && !f.pernyataan.checked) return salah('Centang pernyataan dulu.');
         try {
           const b64 = await bacaBase64(berkas);
-          await kerjakan(() => API.tulis('dok.unggah', { idMk: m.id_mk, jenis: f.jenis.value, namaFile: berkas.name, ext, b64, pernyataan: f.pernyataan.checked }));
+          await kerjakan(() => API.tulis('dok.unggah', { idMk: m.id_mk, jenis, namaFile: berkas.name, ext, b64, pernyataan: jenis === 'soal' ? true : f.pernyataan.checked }));
           tutup();
-          pesan('Dokumen berhasil diunggah.');
           await segarkan(); render();
-        } catch (x) { $('#errUnggah').textContent = x.message; $('#errUnggah').hidden = false; }
+          const baru = S.mk.find(x => x.id_mk === m.id_mk) || m, kq = jenis === 'naskah' ? infoKuota(baru) : null;
+          if (kq && kq.kelas === 'kuning') pesan(kq.teks, true);
+          else pesan(jenis === 'soal' ? 'Dok 1 terunggah.' : 'Dok 2 terunggah.');
+        } catch (x) { salah(x.message); }
       };
     });
   }
@@ -907,10 +990,11 @@
     modal(`Ajukan · ${m.kode}`, `
       <form class="formulir" id="fAjukan" novalidate>
         <p class="petunjuk">Pengajuan lewat batas tetap diterima, tetapi ditandai terlambat.</p>
+        ${(() => { const kq = infoKuota(m); return kq && kq.kelas === 'kuning' ? `<p class="info-kuota kuning">${esc(kq.teks)}</p>` : ''; })()}
         <label>Bentuk ujian<select name="bentuk"><option>Tertulis</option><option>Tanpa cetak</option></select></label>
         <label>Keterangan (wajib untuk tanpa cetak, mis. tugas proyek, presentasi, ujian online)<textarea name="keterangan"></textarea></label>
         <label class="baris-tombol" style="font-weight:600"><input type="checkbox" name="naskahTetap"> Naskah Ujian Cetak sama dengan versi yang sudah pernah diverifikasi</label>
-        <label>Alasan jumlah lembar (bila melebihi kuota)<textarea name="alasanLembar"></textarea></label>
+        <label ${(() => { const kq = infoKuota(m); return kq && kq.kelas === 'kuning' && m.lembar_izin !== 'Menunggu' ? '' : 'hidden'; })()}>Alasan kelebihan lembar (dikirim ke Subbag AAKK untuk disetujui)<textarea name="alasanLembar"></textarea></label>
         <p class="pesan-error" id="errAjukan" hidden></p>
         <div class="baris-tombol"><button class="btn utama" type="submit">Ajukan sekarang</button></div>
       </form>`, (w, tutup) => {
@@ -920,7 +1004,7 @@
         try {
           const r = await kerjakan(() => API.tulis('ajukan', { idMk: m.id_mk, bentuk: f.bentuk.value, keterangan: f.keterangan.value, naskahTetap: f.naskahTetap.checked, alasanLembar: f.alasanLembar.value }));
           tutup();
-          if (r && r.menunggu_izin) pesan('Jumlah lembar melebihi kuota. Menunggu persetujuan Kasubbag AAKK.');
+          if (r && r.menunggu_izin) pesan('Jumlah lembar melebihi kuota. Menunggu persetujuan Subbag AAKK.');
           else pesan('Pengajuan terkirim.');
           await segarkan(); render();
         } catch (x) { $('#errAjukan').textContent = x.message; $('#errAjukan').hidden = false; }
@@ -1128,7 +1212,7 @@
     };
   }
 
-  // ---- Persetujuan (Super Admin / Kasubbag AAKK) ----
+  // ---- Persetujuan (Super Admin / Subbag AAKK) ----
   async function isiPersetujuan(el) {
     el.innerHTML = '<div class="salam"><div><h1>Persetujuan</h1><p>Permintaan yang menunggu keputusan Anda.</p></div></div><div id="daftarSetuju" class="kartu">Memuat...</div>';
     let d;
@@ -1435,7 +1519,7 @@
       <section class="kartu" style="margin-bottom:14px">
         <div class="pita ${warna[r.status] || 'abu'}"><span>${esc(statusLabel[r.status] || r.status)}</span></div>
         ${r.catatan ? `<p class="petunjuk">Catatan keuangan: ${esc(r.catatan)}</p>` : ''}
-        ${r.pengecualian.perlu ? `<p class="petunjuk">Rencana memuat pengecualian: ${esc(r.pengecualian.alasan.join('; '))}. ${r.pengecualian.izin_berlaku ? 'Izin Kasubbag AAKK sudah ada.' : 'Perlu izin Kasubbag AAKK.'}</p>` : ''}
+        ${r.pengecualian.perlu ? `<p class="petunjuk">Rencana memuat pengecualian: ${esc(r.pengecualian.alasan.join('; '))}. ${r.pengecualian.izin_berlaku ? 'Izin Subbag AAKK sudah ada.' : 'Perlu izin Subbag AAKK.'}</p>` : ''}
         ${r.jumlah_masalah ? `<p class="petunjuk" style="color:var(--merah)">Ada ${r.jumlah_masalah} masalah pada draf. Periksa sebelum mengajukan.</p>` : ''}
         <div class="baris-tombol" style="margin-top:10px">
           <button class="btn" type="button" id="bDraf">Buat draf otomatis</button>
@@ -1603,6 +1687,170 @@
     } catch (x) { $('#pIsi').innerHTML = `<p class="petunjuk">${esc(x.message)}</p>`; }
   }
 
+  /* ---------- Lonceng notifikasi ---------- */
+  let notifSedang = false;
+  async function muatNotif(diam) {
+    if (!S.user || notifSedang) return;
+    notifSedang = true;
+    try {
+      const d = await API.panggil('notif.daftar', {});
+      const lama = S.notif ? S.notif.belum : null;
+      S.notif = d;
+      if (S.detailMk) bacaKabarMk(S.detailMk);
+      perbaruiBadge(); perbaruiPesanMk();
+      if (!diam && lama !== null && d.belum > lama && d.daftar[0] && !d.daftar[0].dibaca) pesan('Notifikasi baru: ' + d.daftar[0].judul);
+    } catch (x) { /* abaikan: dicoba lagi nanti */ } finally { notifSedang = false; }
+  }
+  /** Isi angka "pesan baru" di kartu/halaman MK dari data lonceng. */
+  function perbaruiPesanMk() {
+    const per = (S.notif && S.notif.per_mk) || {};
+    $$('[data-pesan-mk]').forEach(s => {
+      const n = (per[s.dataset.pesanMk] || {}).pesan || 0;
+      s.innerHTML = n ? `<span class="lencana pesan-baru">✉ ${n} pesan baru</span>` : '';
+    });
+  }
+  /** Buka halaman MK = kabar MK itu dianggap terbaca. */
+  function bacaKabarMk(idMk) {
+    const x = S.notif && S.notif.per_mk && S.notif.per_mk[idMk];
+    if (!x || !x.semua) return;
+    S.notif.belum = Math.max(0, (S.notif.belum || 0) - x.semua);
+    (S.notif.daftar || []).forEach(n => { if (n.id_mk === idMk) n.dibaca = true; });
+    delete S.notif.per_mk[idMk];
+    perbaruiBadge(); perbaruiPesanMk();
+    API.tulis('notif.baca', { idMk }).catch(() => {});
+  }
+  function perbaruiBadge() {
+    const b = $('#btnLonceng'); if (!b) return;
+    const n = (S.notif && S.notif.belum) || 0;
+    let s = b.querySelector('.lencana-notif');
+    if (!n) { if (s) s.remove(); }
+    else { if (!s) { s = document.createElement('span'); s.className = 'lencana-notif'; b.appendChild(s); } s.textContent = n > 99 ? '99+' : n; }
+    b.setAttribute('aria-label', 'Notifikasi' + (n ? `, ${n} belum dibaca` : ''));
+  }
+  function bukaLonceng() {
+    const gambar = (w, tutup) => {
+      const d = S.notif || { belum: 0, daftar: [] };
+      w.querySelector('#isiNotif').innerHTML = d.daftar.length ? `
+        ${d.belum ? '<div class="baris-tombol" style="justify-content:flex-end;margin-bottom:8px"><button class="btn kecil" type="button" id="bacaSemua">Tandai semua dibaca</button></div>' : ''}
+        <ul class="daftar-notif">${d.daftar.map(n => `<li><button type="button" class="item-notif${n.dibaca ? '' : ' baru'}" data-notif="${esc(n.id)}" data-mk="${esc(n.id_mk || '')}">
+          <b>${esc(n.judul)}</b><span>${esc(n.isi || '')}</span><small>${waktuIndo(n.waktu)}${n.id_mk ? ' · buka mata kuliah ›' : ''}</small></button></li>`).join('')}</ul>`
+        : '<p class="petunjuk">Belum ada notifikasi. Kabar seperti naskah diajukan, diminta revisi, disetujui, atau keputusan kuota akan muncul di sini.</p>';
+      const sb = w.querySelector('#bacaSemua');
+      if (sb) sb.onclick = async () => {
+        try { await API.tulis('notif.baca', { ids: [] }); d.daftar.forEach(n => { n.dibaca = true; }); d.belum = 0; perbaruiBadge(); gambar(w, tutup); } catch (x) { pesan(x.message, true); }
+      };
+      w.querySelectorAll('[data-notif]').forEach(b => b.onclick = async () => {
+        const n = d.daftar.find(x => x.id === b.dataset.notif);
+        if (n && !n.dibaca) { n.dibaca = true; d.belum = Math.max(0, d.belum - 1); perbaruiBadge(); API.tulis('notif.baca', { ids: [n.id] }).catch(() => {}); }
+        if (b.dataset.mk) { tutup(); location.hash = '#/mk/' + encodeURIComponent(b.dataset.mk); }
+        else gambar(w, tutup);
+      });
+    };
+    modal('Notifikasi', '<div id="isiNotif"><p class="petunjuk">Memuat...</p></div>', (w, tutup) => {
+      gambar(w, tutup);
+      muatNotif(true).then(() => { if (document.body.contains(w)) gambar(w, tutup); });
+    });
+  }
+  setInterval(() => { if (S.user && document.visibilityState === 'visible') muatNotif(); }, 2 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (S.user && document.visibilityState === 'visible') muatNotif(); });
+
+  /* ---------- Bantuan (FAQ) ---------- */
+  function urutanBantuan() {
+    const milik = S.user ? ['umum', ...peranPanduan()] : ['umum'];
+    return [...new Set(milik)];
+  }
+  /** Gambar daftar tanya jawab dengan kolom cari. grupUtama = grup yang dibuka di atas; sisanya di "Peran lain". */
+  function gambarBantuan(wadah, grupUtama, denganLain) {
+    const B = window.SIUJI_BANTUAN; if (!B) { wadah.innerHTML = '<p class="petunjuk">Isi bantuan belum termuat. Muat ulang halaman.</p>'; return; }
+    const k = B.kontak, wa = `https://wa.me/${k.wa}`;
+    const utama = grupUtama.map(id => B.grup.find(g => g.id === id)).filter(Boolean);
+    const lain = denganLain ? B.grup.filter(g => !grupUtama.includes(g.id)) : [];
+    const kartuGrup = g => `<section class="kartu grup-faq" data-grup="${esc(g.id)}"><h2>${esc(g.nama)}</h2>
+      ${g.faq.map(([q, j]) => `<details class="faq-item" data-cari="${esc((q + ' ' + j.replace(/<[^>]+>/g, '')).toLowerCase())}"><summary>${esc(q)}</summary><div class="faq-jawab">${j}</div></details>`).join('')}</section>`;
+    wadah.innerHTML = `<div class="formulir cari-faq"><label>Cari pertanyaan<input type="search" id="cariFaq" placeholder="contoh: kuota, revisi, template, presensi" autocomplete="off"></label></div>
+      <p class="petunjuk" id="faqHasil" hidden></p>
+      <div class="kisi">${utama.map(kartuGrup).join('')}</div>
+      ${lain.length ? `<details class="peran-lain"><summary>Pertanyaan untuk peran lain</summary><div class="kisi" style="margin-top:12px">${lain.map(kartuGrup).join('')}</div></details>` : ''}
+      <section class="kartu kontak-bantuan"><h2>Tidak menemukan jawabannya?</h2>
+        <p>Hubungi narahubung: <b>${esc(k.nama)}</b>, ${esc(k.hp)}. Sebutkan nama, mata kuliah, dan tangkapan layar tulisan yang muncul.</p>
+        <div class="baris-tombol"><a class="btn utama" href="${wa}" target="_blank" rel="noopener">Chat WhatsApp</a><a class="btn" href="tel:+${k.wa}">Telepon</a></div></section>`;
+    const inp = wadah.querySelector('#cariFaq'), hasil = wadah.querySelector('#faqHasil'), pl = wadah.querySelector('.peran-lain');
+    inp.oninput = () => {
+      const q = inp.value.trim().toLowerCase(), kata = q.split(/\s+/).filter(Boolean);
+      let n = 0;
+      wadah.querySelectorAll('.faq-item').forEach(d => {
+        const cocok = !kata.length || kata.every(x => d.dataset.cari.includes(x));
+        d.hidden = !cocok; d.open = !!kata.length && cocok; if (cocok) n++;
+      });
+      wadah.querySelectorAll('.grup-faq').forEach(g => { g.hidden = !!kata.length && !g.querySelector('.faq-item:not([hidden])'); });
+      if (pl) pl.open = !!kata.length && !!pl.querySelector('.faq-item:not([hidden])');
+      hasil.hidden = !kata.length;
+      hasil.innerHTML = n ? `${n} jawaban ditemukan.` : 'Tidak ada yang cocok. Coba kata lain, atau hubungi narahubung di bawah.';
+    };
+  }
+  function isiBantuan(el) {
+    const tautan = (window.SIUJI_CONFIG || {}).PANDUAN_URL || {}, P = window.SIUJI_PANDUAN || { peran: {} };
+    const pdf = { dosen: 'Dosen', admin: 'Admin Akademik', prodi: 'Prodi', adminprodi: 'Prodi', keuangan: 'Keuangan', pengawas: 'Pengawas Ujian' };
+    const milik = peranPanduan();
+    el.innerHTML = `<div class="salam"><div><h1>Bantuan</h1><p>Tanya jawab, panduan lengkap, dan narahubung.</p></div>
+      <div class="baris-tombol"><button class="btn" type="button" id="btnPgSingkat">Panduan singkat</button></div></div>
+      <section class="kartu" style="margin-bottom:14px"><h2>Panduan lengkap</h2><div class="baris-tombol">
+        ${milik.map(id => { const u = tautan[id] || (id === 'adminprodi' ? tautan.prodi : ''); const nm = (P.peran[id] || {}).nama || id;
+          return `${u ? `<a class="btn kecil" href="${esc(u)}" target="_blank" rel="noopener">${esc(nm)} ↗</a>` : ''}${pdf[id] ? `<a class="btn kecil" href="panduan/Panduan%20SIUJI%20${encodeURIComponent(pdf[id])}.pdf" download>PDF ${esc(nm)} ↓</a>` : ''}`; }).join('')}
+        <a class="btn kecil" href="panduan/" target="_blank" rel="noopener">Semua panduan ↗</a></div></section>
+      <div id="wadahFaq"></div>`;
+    $('#btnPgSingkat').onclick = () => panduanSingkat();
+    gambarBantuan($('#wadahFaq'), urutanBantuan(), true);
+  }
+
+  /* ---------- Pembaruan versi: banner + muat ulang otomatis bila aman ---------- */
+  // Versi halaman yang sedang terbuka = isi versi.json saat halaman dimuat. Tidak perlu diubah manual di sini.
+  let VERSI_APP = '';
+  const ambilVersi = () => fetch('versi.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const siapVersi = ambilVersi().then(v => { VERSI_APP = (v && v.versi) || ''; return v; });
+  let terakhirAktif = Date.now(), versiBaru = null;
+  ['keydown', 'pointerdown', 'input'].forEach(ev => document.addEventListener(ev, () => { terakhirAktif = Date.now(); }, true));
+  function sedangMengisi() {
+    if (document.querySelector('.modal')) return true;
+    return Array.from(document.querySelectorAll('textarea, input:not([type=search]):not([type=checkbox]):not([type=radio]):not([type=hidden])'))
+      .some(x => x.type === 'file' ? x.files && x.files.length : String(x.value || '').trim() && x.value !== x.defaultValue);
+  }
+  function bannerVersi(teks, tombol) {
+    let b = document.getElementById('bannerVersi');
+    if (!b) { b = document.createElement('div'); b.id = 'bannerVersi'; b.className = 'banner-versi'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
+    b.innerHTML = `<span>${teks}</span>${tombol}<button type="button" class="btn kecil" data-tutup-banner aria-label="Tutup">✕</button>`;
+    b.querySelector('[data-tutup-banner]').onclick = () => b.remove();
+    return b;
+  }
+  async function cekVersi() {
+    try {
+      await siapVersi;
+      const v = await ambilVersi();
+      if (!v || !VERSI_APP) return;
+      if (v.versi && v.versi !== VERSI_APP) {
+        versiBaru = v.versi;
+        const b = bannerVersi(`<b>Ada pembaruan SIUJI.</b> ${esc(v.pesan || '')} Halaman akan dimuat ulang otomatis saat Anda tidak sedang mengisi formulir.`, '<button type="button" class="btn kecil utama" id="btnMuatUlang">Muat ulang</button>');
+        b.querySelector('#btnMuatUlang').onclick = () => location.reload();
+      }
+    } catch (x) { /* luring: abaikan */ }
+  }
+  function pesanSetelahUpdate() {
+    // Sekali per versi: tampilkan isi "pesan" dari versi.json (mis. panduan baru), lalu tidak muncul lagi.
+    siapVersi.then(v => {
+      if (!v || !v.versi || !v.pesan) return;
+      try { if (localStorage.getItem('siuji_versi_lihat') === VERSI_APP) return; localStorage.setItem('siuji_versi_lihat', VERSI_APP); } catch (x) { return; }
+      const b = bannerVersi(`<b>SIUJI diperbarui.</b> ${esc(v.pesan)}`, '<a class="btn kecil utama" href="#/bantuan">Buka Bantuan</a>');
+      b.querySelector('a').onclick = () => b.remove();
+    }).catch(() => {});
+  }
+  setInterval(() => {
+    if (versiBaru && document.visibilityState === 'visible' && Date.now() - terakhirAktif > 20000 && !sedangMengisi()) location.reload();
+  }, 5000);
+  setInterval(cekVersi, 5 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') cekVersi(); });
+  setTimeout(cekVersi, 4000);
+  setTimeout(pesanSetelahUpdate, 2500);
+
   /* ---------- awal ---------- */
   window.addEventListener('hashchange', () => {
     if (!S.user) return;
@@ -1617,6 +1865,7 @@
       aturDariHash();
       render();
       tawarkanPanduan();
+      muatNotif(true);
     } catch (x) {
       API.setToken('');
       renderMasuk();

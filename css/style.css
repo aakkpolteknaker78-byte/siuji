@@ -331,3 +331,50 @@ td.angka-kanan, th.angka-kanan { text-align: right; font-variant-numeric: tabula
 /* Tombol ? panduan: biru agar mudah terlihat di bilah atas */
 .tombol-panduan { background: var(--biru); border-color: var(--biru); color: #fff; font-weight: 800; font-size: 16px; min-width: 38px; border-radius: 50%; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
 .tombol-panduan:hover { filter: brightness(1.12); background: var(--biru); color: #fff; }
+
+/* Detail MK: kartu Dok 1 / Dok 2 berdampingan, kuota, ringkasan */
+.kisi-dok { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.info-kuota { margin: 0; padding: 8px 10px; border-radius: var(--r-kecil); font-size: 13.5px; background: var(--nested); color: var(--teks-2); }
+.info-kuota.hijau { background: color-mix(in srgb, var(--hijau) 14%, transparent); color: var(--hijau); font-weight: 600; }
+.info-kuota.kuning { background: color-mix(in srgb, var(--kuning) 18%, transparent); color: var(--kuning); font-weight: 700; }
+.ringkas-dok .ok-teks { color: var(--hijau); font-weight: 700; }
+.ringkas-dok .belum-teks { color: var(--merah); font-weight: 700; }
+.catatan-mk { border-left: 4px solid var(--merah); }
+.catatan-mk p { margin: 0; }
+.ajukan-blok .baris-tombol { justify-content: flex-end; }
+
+/* Bantuan (FAQ) */
+.cari-faq { margin-bottom: 12px; }
+.grup-faq h2 { margin: 0 0 8px; }
+.faq-item { border-top: 1px solid var(--garis); padding: 10px 0; }
+.faq-item:first-of-type { border-top: 0; }
+.faq-item summary { cursor: pointer; font-weight: 700; min-height: 28px; }
+.faq-jawab { margin-top: 8px; color: var(--teks-2); line-height: 1.6; }
+.peran-lain { margin-top: 14px; }
+.peran-lain > summary { cursor: pointer; font-weight: 700; padding: 10px 0; }
+.kontak-bantuan { margin-top: 14px; }
+/* Banner pembaruan versi */
+.banner-versi { position: fixed; left: 50%; transform: translateX(-50%); bottom: 84px; z-index: 60; width: min(720px, calc(100% - 24px));
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-radius: var(--r);
+  background: var(--kartu); border: 1.5px solid var(--biru); box-shadow: var(--bayang); }
+.banner-versi > span { flex: 1 1 260px; }
+@media (min-width: 901px) { .banner-versi { bottom: 20px; } }
+
+/* Lonceng notifikasi */
+.lonceng { position: relative; width: 44px; padding: 0; }
+.lencana-notif { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
+  background: var(--merah); color: #fff; font-size: 11.5px; font-weight: 800; line-height: 20px; text-align: center; }
+.daftar-notif { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 60vh; overflow-y: auto; }
+.item-notif { width: 100%; text-align: left; display: grid; gap: 3px; padding: 10px 12px; border-radius: var(--r-kecil);
+  border: 1px solid var(--garis); background: var(--kartu); color: var(--teks); cursor: pointer; }
+.item-notif span { color: var(--teks-2); font-size: 14px; }
+.item-notif small { color: var(--teks-2); font-size: 12.5px; }
+.item-notif.baru { border-left: 4px solid var(--biru); background: var(--nested); }
+.item-notif:hover { border-color: var(--biru); }
+
+/* Angka perlu tindakan di menu, pesan baru di kartu */
+.menu button, .bilah-bawah button { position: relative; }
+.hitung-menu { margin-left: auto; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--merah); color: #fff;
+  font-size: 12px; font-weight: 800; line-height: 22px; text-align: center; }
+.bilah-bawah .hitung-menu { position: absolute; top: 2px; right: calc(50% - 22px); margin: 0; min-width: 18px; height: 18px; line-height: 18px; font-size: 11px; }
+.lencana.pesan-baru { background: color-mix(in srgb, var(--biru) 16%, transparent); color: var(--biru); font-weight: 700; }

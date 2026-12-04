@@ -4,10 +4,11 @@ window.SIUJI_PANDUAN = {
   kontak: 'Sdri. Amelia Dwi Rochani, S.Kom., +62 815-1560-3752',
   peran: {
     dosen: { nama: 'Dosen', langkah: [
-      'Buka menu <b>Tugas saya</b>, lalu pilih mata kuliah Anda.',
-      'Klik <b>Unduh template</b> di kartu mata kuliah (kop sudah terisi otomatis), lengkapi soal dan rubrik, lalu klik <b>Unggah dokumen</b>: Dok 1 (Naskah Ujian Lengkap, dengan kunci jawaban dan rubrik) dan Dok 2 (Naskah Ujian Cetak, PDF tanpa kunci).',
-      'Setelah kedua dokumen terunggah, klik <b>Ajukan</b> sebelum batas pengajuan di Beranda.',
-      'Pantau statusnya. Bila <b>Perlu Revisi</b>, baca catatan pemeriksa, perbaiki, unggah ulang, lalu ajukan lagi.'] },
+      'Buka menu <b>Tugas saya</b>, lalu klik <b>Buka</b> pada mata kuliah Anda.',
+      'Di kartu <b>Dok 1</b>: <b>Unduh template</b> (kop terisi otomatis), lengkapi soal, kunci, dan rubrik, lalu <b>Unggah Dok 1</b>. Di kartu <b>Dok 2</b>: <b>Unggah Dok 2</b> (PDF soal saja, tanpa kunci). Kuota lembar tampil di kartu Dok 2.',
+      'Unggah dulu, baru klik <b>Ajukan</b> sebelum batas pengajuan. Bila naskah melebihi kuota, isi alasan; naskah menunggu persetujuan Subbag AAKK.',
+      'Pantau pita status dan bilah posisi. Bila <b>Perlu Revisi</b>, baca catatan, <b>Unggah versi baru</b>, lalu <b>Ajukan ulang</b>.',
+      'MK diajar beberapa dosen: pemegang naskah adalah dosen yang <b>pertama mengunggah</b>; dosen lain hanya bisa melihat.'] },
     prodi: { nama: 'Sesprodi / Kaprodi', langkah: [
       'Buka menu <b>Verifikasi</b> dan pilih MK di kolom Antrean.',
       '<b>Buka dokumennya dulu</b> (Sesprodi: Dok 1 dan Dok 2; Kaprodi: Dok 1). Tanpa itu tombol Setujui ditolak.',
