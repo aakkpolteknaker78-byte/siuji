@@ -71,6 +71,18 @@
 
   /* ---------- util ---------- */
   const $ = (s, r) => (r || document).querySelector(s);
+  // Kotak angka: nilai "0" dikosongkan saat diklik dan isi lain langsung terpilih, jadi angka yang diketik menimpa, bukan menempel di depan 0.
+  document.addEventListener('focusin', e => {
+    const t = e.target;
+    if (!(t instanceof HTMLInputElement) || !(t.type === 'number' || t.hasAttribute('data-ribuan'))) return;
+    if (/^0+$/.test(t.value.trim())) { t.dataset.nol = '1'; t.value = ''; t.dispatchEvent(new Event('input', { bubbles: true })); }
+    else setTimeout(() => { try { if (document.activeElement === t) t.select(); } catch (x) { /* abaikan */ } }, 0);
+  });
+  document.addEventListener('focusout', e => {
+    const t = e.target;
+    if (t instanceof HTMLInputElement && t.dataset.nol && t.value.trim() === '') { t.value = '0'; t.dispatchEvent(new Event('input', { bubbles: true })); }
+    if (t instanceof HTMLInputElement) delete t.dataset.nol;
+  });
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   function rp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
@@ -1118,6 +1130,7 @@
     if (m.naskah && m.bisa_buka) btn.push(`<button class="btn kecil" data-aksi="lihat-naskah" data-id="${esc(m.id_mk)}" type="button">Lihat Dok 2</button>`);
     if (m.tahap_saya === 'Sesprodi' && st === ST.SESPRODI) btn.push(`<button class="btn kecil utama" data-aksi="verifikasi" data-id="${esc(m.id_mk)}" type="button">Verifikasi (Sesprodi)</button>`);
     if (m.tahap_saya === 'Kaprodi' && st === ST.KAPRODI) btn.push(`<button class="btn kecil utama" data-aksi="verifikasi" data-id="${esc(m.id_mk)}" type="button">Tinjau (Kaprodi)</button>`);
+    if (m.ambil_alih && ((m.ambil_alih === 'Sesprodi' && st === ST.SESPRODI) || (m.ambil_alih === 'Kaprodi' && st === ST.KAPRODI))) btn.push(`<button class="btn kecil bahaya" data-aksi="ambilalih" data-id="${esc(m.id_mk)}" type="button">Ambil alih (a.n. ${esc(m.ambil_alih)})</button>`);
     if (S.user.admin && st === ST.COCOK) btn.push(`<button class="btn kecil utama" data-aksi="cocokkan" data-id="${esc(m.id_mk)}" type="button">Cocokkan naskah</button>`);
     if (S.user.superAdmin && m.lembar_izin === 'Menunggu') btn.push(`<button class="btn kecil bahaya" data-aksi="lembar" data-id="${esc(m.id_mk)}" type="button">Putuskan lembar</button>`);
     if (S.user.admin || S.user.superAdmin) {
@@ -1160,6 +1173,7 @@
     if (aksi === 'lihat-naskah') return lihatDok(m, 'naskah');
     if (aksi === 'template') return unduhTemplate(m);
     if (aksi === 'verifikasi') return formVerifikasi(m);
+    if (aksi === 'ambilalih') return formVerifikasi(m, true);
     if (aksi === 'cocokkan') return formCocokkan(m);
     if (aksi === 'lembar') return formLembar(m);
     if (aksi === 'terima') return terimaSatu(m);
@@ -1337,11 +1351,14 @@
     } catch (x) { pesan(x.message, true); }
   }
 
-  function formVerifikasi(m) {
-    const pemeriksa = m.tahap_saya === 'Sesprodi';
+  function formVerifikasi(m, ambil) {
+    const tahap = ambil ? m.ambil_alih : m.tahap_saya;
+    const pemeriksa = tahap === 'Sesprodi';
     const butir = pemeriksa ? S.butir : [];
-    modal(`Verifikasi · ${m.kode}`, `
+    modal(`${ambil ? 'Ambil alih verifikasi' : 'Verifikasi'} · ${m.kode}`, `
       <form class="formulir" id="fVer" novalidate>
+        ${ambil ? `<p class="info-kuota kuning">Anda bertindak <b>atas nama ${esc(tahap)}</b> ${esc(m.prodi)}. Alasan dan nama Anda tercatat di riwayat MK, dan ${esc(tahap)} mendapat notifikasi.</p>
+        <label>Alasan mengambil alih (wajib)<textarea name="alasan" rows="2" placeholder="contoh: Kaprodi dinas luar sampai batas waktu"></textarea></label>` : ''}
         <p class="petunjuk">${pemeriksa ? 'Buka Dok 1 dan Dok 2 versi terbaru, lalu centang semua butir.' : 'Tinjau Dok 1. Anda cukup membukanya sebelum menyetujui.'}</p>
         ${butir.map((b, i) => `<label class="baris-tombol" style="font-weight:600"><input type="checkbox" name="c${i}"> ${esc(b)}</label>`).join('')}
         <label>Catatan (wajib bila minta revisi)<textarea name="catatan"></textarea></label>
@@ -1355,8 +1372,11 @@
         e.preventDefault();
         const f = e.target, aksi = e.submitter ? e.submitter.value : 'setuju';
         const checks = butir.map((_, i) => !!f['c' + i].checked);
+        if (ambil && !f.alasan.value.trim()) { $('#errVer').textContent = 'Tulis alasan mengambil alih.'; $('#errVer').hidden = false; return; }
+        const data = { idMk: m.id_mk, aksi, catatan: f.catatan.value, checks };
+        if (ambil) data.alasanAmbilAlih = f.alasan.value.trim();
         try {
-          await kerjakan(() => API.tulis('verifikasi', { idMk: m.id_mk, aksi, catatan: f.catatan.value, checks }));
+          await kerjakan(() => API.tulis('verifikasi', data));
           tutup(); pesan(aksi === 'setuju' ? 'Tersetujui.' : 'Permintaan revisi terkirim.');
           await segarkan(); render();
         } catch (x) { $('#errVer').textContent = x.message; $('#errVer').hidden = false; }
@@ -2356,7 +2376,7 @@
             <td class="angka-kanan">${rp(x.pajak)}</td></tr>`).join('') || '<tr><td colspan="5">Belum ada honor yang dihitung.</td></tr>'}
         </tbody></table></div>
         <div class="baris-tombol" style="margin-top:12px">
-          ${fin ? (S.user.keuangan ? '<button class="btn bahaya" type="button" id="bBuka">Buka kunci rekap</button>' : '') : (d.bisa_final ? '<button class="btn utama" type="button" id="bFinal">Kunci rekap honor (final)</button>' : '')}
+          ${fin ? (d.bisa_buka || S.user.keuangan ? '<button class="btn bahaya" type="button" id="bBuka">Buka kunci rekap</button>' : '') : (d.bisa_final ? '<button class="btn utama" type="button" id="bFinal">Kunci rekap honor (final)</button>' : '')}
         </div>
       </section>`;
     $$('[data-pph]').forEach(s => s.onchange = async () => {
