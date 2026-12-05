@@ -2548,6 +2548,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
   /* ---------- Pengguna & peran ---------- */
   async function isiPengguna(el) {
     el.innerHTML = `<div class="salam"><div><h1>Pengguna & peran</h1><p>Tambah atau cabut peran. Pendaftaran baru diperiksa di sini.</p></div></div>
+      <section class="kartu" style="margin-bottom:14px" id="kartuDaftar"><h2>Pendaftaran menunggu</h2><div id="dIsi"><div class="petunjuk">Memuat…</div></div></section>
       <section class="kartu" style="margin-bottom:14px"><h2>Tambah atau cabut peran</h2>
         <form class="formulir" id="fPeran" novalidate>
           <label>Email pengguna<input type="email" name="email" required></label>
@@ -2566,7 +2567,31 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
         pesan(op === 'tambah' ? 'Peran ditambahkan.' : 'Peran dicabut.');
       } catch (x) { /* pesan sudah tampil */ }
     };
-    try {
+    const muatDaftar = async () => {
+      const box = $('#dIsi'); if (!box) return;
+      try {
+        const d = await API.baca('pendaftaran.daftar', {});
+        if (!d.length) { box.innerHTML = '<p class="petunjuk">Tidak ada pendaftaran yang menunggu.</p>'; return; }
+        box.innerHTML = `<ul class="daftar-tunggu">${d.map(r => `<li>
+          <div><b>${esc(r.nama)}</b> <span class="lencana">${esc(r.jenis)}</span><br>
+          <small>${esc(r.email)} · ${esc(r.peran || '—')}${r.prodi ? ' ' + esc(r.prodi) : ''} · ${waktuIndo(r.waktu)}</small></div>
+          <div class="baris-tombol"><button class="btn utama kecil" type="button" data-setujui="${esc(r.id)}">Setujui</button>
+          <button class="btn bahaya kecil" type="button" data-tolak="${esc(r.id)}">Tolak</button></div></li>`).join('')}</ul>`;
+        const putuskan = async (id, aksi) => {
+          let catatan = '';
+          if (aksi === 'tolak') { catatan = prompt('Alasan menolak (boleh kosong):', '') ; if (catatan === null) return; }
+          try {
+            await kerjakan(() => API.tulis('pendaftaran.putuskan', { id, aksi, catatan }));
+            pesan(aksi === 'tolak' ? 'Pendaftaran ditolak.' : 'Pendaftaran disetujui. Pengguna sudah bisa masuk.');
+            muatDaftar(); muatPengguna();
+          } catch (x) { /* pesan sudah tampil */ }
+        };
+        box.querySelectorAll('[data-setujui]').forEach(b => b.onclick = () => putuskan(b.dataset.setujui, 'setujui'));
+        box.querySelectorAll('[data-tolak]').forEach(b => b.onclick = () => putuskan(b.dataset.tolak, 'tolak'));
+      } catch (x) { box.innerHTML = `<p class="petunjuk">${esc(x.message)}</p>`; }
+    };
+    muatDaftar();
+    const muatPengguna = async () => { try {
       const d = await API.baca('pengguna.daftar', {});
       const baris = Array.isArray(d) ? d : (d && d.pengguna) || [];
       if (!baris.length) { $('#pIsi').innerHTML = '<p class="petunjuk">Belum ada data.</p>'; return; }
@@ -2574,7 +2599,8 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
       $('#pIsi').innerHTML = `<div class="tabel-wrap"><table><thead><tr>${kolom.map(k => `<th>${esc(k)}</th>`).join('')}</tr></thead><tbody>
         ${baris.map(r => `<tr>${kolom.map(k => `<td>${esc(typeof r[k] === 'object' ? JSON.stringify(r[k]) : r[k])}</td>`).join('')}</tr>`).join('')}
       </tbody></table></div>`;
-    } catch (x) { $('#pIsi').innerHTML = `<p class="petunjuk">${esc(x.message)}</p>`; }
+    } catch (x) { $('#pIsi').innerHTML = `<p class="petunjuk">${esc(x.message)}</p>`; } };
+    muatPengguna();
   }
 
   /* ---------- Lonceng notifikasi ---------- */

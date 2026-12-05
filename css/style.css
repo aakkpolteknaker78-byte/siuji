@@ -469,3 +469,8 @@ span.rk-kosong, i.rk-kosong { background: #E24B4A; }
 .tim-pilih { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 14px; font-weight: 600; cursor: pointer; min-height: 40px; padding: 0 10px; border: 1.5px solid var(--garis); border-radius: 10px; }
 .tim-pilih:has(input:checked) { border-color: var(--hijau); color: var(--hijau); background: color-mix(in srgb, var(--hijau) 12%, transparent); }
 .tim-pilih input { width: 18px; height: 18px; accent-color: var(--hijau); }
+
+/* pendaftaran menunggu */
+.daftar-tunggu{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.daftar-tunggu li{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;border:1px solid var(--garis);border-radius:10px;padding:10px 12px}
+.daftar-tunggu small{color:var(--teks-2);overflow-wrap:anywhere}
