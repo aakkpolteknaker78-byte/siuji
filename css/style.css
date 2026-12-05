@@ -411,3 +411,19 @@ td.angka-kanan, th.angka-kanan { text-align: right; font-variant-numeric: tabula
 span.rk-isi, i.rk-isi { background: #378ADD; }
 span.rk-kosong, i.rk-kosong { background: #E24B4A; }
 @media (max-width: 520px) { .rk-baris { grid-template-columns: 96px minmax(0, 1fr) 70px; } }
+.blok-dok { border: 1px solid var(--garis); border-radius: 12px; padding: 10px 14px 12px; margin: 0 0 12px; display: grid; gap: 8px; min-width: 0; }
+.blok-dok legend { font-weight: 700; padding: 0 6px; }
+
+/* Dasbor per peran: kartu plafon dan ringkasan di atas menu */
+.plafon-angka { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.plafon-angka .ket { display: block; font-size: 14px; font-weight: 600; color: var(--teks-2); }
+.plafon-angka b { display: block; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.meter-plafon { height: 12px; border-radius: 99px; background: var(--garis); overflow: hidden; margin-top: 10px; }
+.meter-plafon i { display: block; height: 100%; transition: width .3s; }
+.das-menu { margin-bottom: 14px; }
+.das-menu > summary { cursor: pointer; font-weight: 700; padding: 10px 0; min-height: 44px; display: flex; align-items: center; }
+.das-menu[open] > summary { margin-bottom: 4px; }
+#tabBeranda[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .meter-plafon i { transition: none; } }
+.das-menu td.angka-kanan, .das-menu th.angka-kanan, #ringkasan td.angka-kanan, #ringkasan th.angka-kanan { white-space: nowrap; }
+[data-cari-pg] { font: inherit; font-size: 15px; padding: 8px 12px; min-height: 40px; border: 1.5px solid var(--garis); border-radius: 10px; background: var(--latar, transparent); color: inherit; width: 100%; }

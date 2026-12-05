@@ -1,4 +1,4 @@
 {
-  "versi": "2026.12.05-4",
-  "pesan": "Baru: tab Rekap pengawas (grafik beban per orang dan per tanggal, unduh Excel), serta tukar dan serah jadwal pengawas."
+  "versi": "2026.12.05-6",
+  "pesan": "Baru: Beranda punya tab ringkasan per peran (Saya, Cetak, Pengawas, Anggaran, Mutu verifikasi), total anggaran cetak dan honor terhadap plafon, serta cadangan eksemplar per kelas di Pengaturan periode."
 }

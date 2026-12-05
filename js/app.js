@@ -389,20 +389,65 @@
   async function keluar() {
     try { await API.panggil('keluar', {}); } catch (e) { /* sesi sudah habis; tetap keluar lokal */ }
     API.setToken(''); API.bersihkan();
-    S.user = null; S.userAsli = null; S.notif = null; S.sebagai = ''; try { sessionStorage.removeItem('siuji_sebagai'); } catch (x) { /* abaikan */ } S.mk = []; location.hash = '';
+    S.user = null; S.userAsli = null; S.notif = null; S.dasbor = null; S.sebagai = ''; try { sessionStorage.removeItem('siuji_sebagai'); } catch (x) { /* abaikan */ } S.mk = []; location.hash = '';
     renderMasuk();
   }
 
   /* ---------- Beranda ---------- */
+  // Beranda punya tab sesuai peran: Status soal · Saya · Cetak · Pengawas · Anggaran · Mutu verifikasi.
+  // Isi tiap tab sama dengan ringkasan di atas menu masing-masing (satu fungsi gambar, satu panggilan 'dasbor').
+  const TAB_BERANDA_KEY = 'siuji_tab_beranda';
+  function tabBeranda() {
+    const d = S.dasbor || {}, u = S.user || {}, t = [['soal', 'Status soal']];
+    if (d.saya || (!S.dasbor && (u.namaDosen || u.namaTendik))) t.push(['saya', 'Saya']);
+    if (d.cetak) t.push(['cetak', 'Cetak']);
+    if (d.pengawas) t.push(['pengawas', 'Pengawas']);
+    if (d.cetak && (u.keuangan || u.superAdmin)) t.push(['anggaran', 'Anggaran']);
+    if (d.mutu) t.push(['mutu', 'Mutu verifikasi']);
+    return t;
+  }
   async function isiBeranda(el) {
     el.innerHTML = `<div class="salam"><div><h1>${sapaan()}, ${esc((S.user.nama || '').split(' ')[0])}</h1>
-      <p>Ringkasan status soal ${esc(S.config.periode_nama || '')}</p></div>
+      <p>Ringkasan ${esc(S.config.periode_nama || '')}</p></div>
       <div class="bar-atas" id="peringatan"></div></div>
+      <div class="tab-peran" id="tabBeranda" role="tablist" aria-label="Pilih ringkasan"></div>
       <div id="ringkasan"><div class="kartu">Memuat ringkasan…</div></div>`;
-    try {
-      const d = await API.baca('dashboard', {}, d2 => { if (S.menu === 'beranda') gambarRingkasan(d2); });
-      gambarRingkasan(d);
-    } catch (e) { $('#ringkasan').innerHTML = `<div class="kartu">Ringkasan tidak bisa dimuat: ${esc(e.message)}</div>`; }
+    let simpan = ''; try { simpan = sessionStorage.getItem(TAB_BERANDA_KEY) || ''; } catch (x) { /* abaikan */ }
+    const tanpaPeran = !(S.user.roles || []).length;
+    S.tabBeranda = simpan || (tanpaPeran && (S.user.namaDosen || S.user.namaTendik) ? 'saya' : 'soal');
+    gambarTabBeranda();
+    tampilBeranda();
+    muatDasbor(d2 => { S.dasbor = d2; if (S.menu === 'beranda') { gambarTabBeranda(); if (S.tabBeranda !== 'soal') tampilBeranda(); } })
+      .then(d => { const awal = !S.dasbor; S.dasbor = d; if (S.menu !== 'beranda') return; gambarTabBeranda(); if (awal && S.tabBeranda !== 'soal') tampilBeranda(); })
+      .catch(() => { /* tab lain tidak muncul; Status soal tetap jalan */ });
+  }
+  function gambarTabBeranda() {
+    const box = $('#tabBeranda'); if (!box) return;
+    const tabs = tabBeranda();
+    if (S.dasbor && !tabs.some(t => t[0] === S.tabBeranda)) { S.tabBeranda = 'soal'; tampilBeranda(); }
+    box.hidden = tabs.length < 2;
+    box.innerHTML = tabs.map(([id, t]) => `<button type="button" role="tab" data-tab-beranda="${id}" aria-pressed="${id === S.tabBeranda}">${esc(t)}</button>`).join('');
+    $$('[data-tab-beranda]', box).forEach(b => b.onclick = () => {
+      S.tabBeranda = b.dataset.tabBeranda;
+      try { sessionStorage.setItem(TAB_BERANDA_KEY, S.tabBeranda); } catch (x) { /* abaikan */ }
+      gambarTabBeranda(); tampilBeranda();
+    });
+  }
+  async function tampilBeranda() {
+    const box = $('#ringkasan'); if (!box) return;
+    const tab = S.tabBeranda;
+    if (tab === 'soal') {
+      box.innerHTML = '<div class="kartu">Memuat ringkasan…</div>';
+      try {
+        const d = await API.baca('dashboard', {}, d2 => { if (S.menu === 'beranda' && S.tabBeranda === 'soal') gambarRingkasan(d2); });
+        if (S.tabBeranda === 'soal') gambarRingkasan(d);
+      } catch (e) { box.innerHTML = `<div class="kartu">Ringkasan tidak bisa dimuat: ${esc(e.message)}</div>`; }
+      return;
+    }
+    if ($('#peringatan')) $('#peringatan').innerHTML = '';
+    if (!S.dasbor) { box.innerHTML = tab === 'saya' ? dasborSayaHtml(null) : '<div class="kartu">Memuat ringkasan…</div>'; return; }
+    box.innerHTML = htmlDasbor(tab, S.dasbor) || '<div class="kartu">Belum ada data.</div>';
+    pasangDasbor(box);
   }
   function tglWaktuBatas() {
     const b = S.config.batas_soal;
@@ -510,6 +555,171 @@
       <section class="kartu" style="margin-top:14px"><h2>Tertahan di mana? (${d.jumlah_tertahan || 0} MK)</h2>${tertahan}</section>`;
   }
 
+  /* ---------- Dasbor per peran (Beranda dan ringkasan di atas menu) ---------- */
+  const DAS_TUTUP_KEY = 'siuji_das_tutup';
+  function muatDasbor(onSegar) { return API.baca('dasbor', {}, onSegar); }
+  const angkaID = n => Number(n || 0).toLocaleString('id-ID');
+  const desimal = n => String(n).replace('.', ',');
+  const lamaJam = h => h === null || h === undefined ? '—' : h < 24 ? desimal(h) + ' jam' : desimal(Math.round(h / 24 * 10) / 10) + ' hari';
+  const kpiDas = (w, angka, ket, sub) => `<div class="kartu kartu-stat ${w || ''}"><span class="ket">${ket}</span>
+    <span class="angka">${angka}</span>${sub ? `<span class="ket">${sub}</span>` : ''}</div>`;
+  function meterPlafon(biaya, plafon) {
+    if (!(plafon > 0)) return '';
+    const pct = Math.round(biaya / plafon * 100), w = pct > 100 ? 'merah' : pct >= 90 ? 'kuning' : 'hijau';
+    return `<div class="meter-plafon" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(pct, 100)}" aria-label="Terpakai ${pct}% dari plafon">
+      <i style="width:${Math.min(pct, 100)}%;background:var(--${w})"></i></div><small class="petunjuk">${pct}% dari plafon</small>`;
+  }
+  /** Kartu total biaya terhadap plafon: status (di bawah / melebihi / belum diatur), selisih, dan meteran. */
+  function kartuPlafon(judul, biaya, plafon, status, ket) {
+    const w = { 'Di bawah plafon': 'hijau', 'Melebihi plafon': 'merah', 'Menunggu naskah': 'biru' }[status] || 'abu';
+    const selisih = status === 'Menunggu naskah' ? 'perkiraan sementara memakai kuota penuh (= plafon)'
+      : plafon > 0 ? (biaya > plafon ? 'lebih ' + rp(biaya - plafon) : 'sisa ' + rp(plafon - biaya)) : 'plafon belum diisi Admin Keuangan';
+    return `<section class="kartu"><h2>${esc(judul)}</h2>
+      <div class="pita ${w}"><span>${esc(status)}<small>${esc(selisih)}</small></span></div>
+      <div class="plafon-angka"><div><span class="ket">Total</span><b>${rp(biaya)}</b></div><div><span class="ket">Plafon</span><b>${plafon > 0 ? rp(plafon) : '—'}</b></div></div>
+      ${meterPlafon(biaya, plafon)}${ket ? `<p class="petunjuk">${ket}</p>` : ''}</section>`;
+  }
+  function htmlDasbor(jenis, d) {
+    if (!d) return '';
+    if (jenis === 'cetak') return d.cetak ? dasborCetakHtml(d.cetak) : '';
+    if (jenis === 'pengawas') return d.pengawas ? dasborPengawasHtml(d.pengawas) : '';
+    if (jenis === 'anggaran') return d.cetak ? dasborAnggaranHtml(d) : '';
+    if (jenis === 'saya') return d.saya ? dasborSayaHtml(d.saya) : '';
+    if (jenis === 'mutu') return d.mutu ? dasborMutuHtml(d.mutu) : '';
+    return '';
+  }
+  function dasborCetakHtml(d) {
+    const tanpaHarga = !(d.harga > 0);
+    const dasar = !d.belum.mk ? '' : d.belum.dasar === 'rata-rata' ? `rata-rata ${desimal(d.belum.hal_est)} halaman dari naskah yang sudah masuk`
+      : d.belum.dasar === 'kuota' ? `kuota ${d.kuota} lembar per naskah (belum ada naskah yang masuk)` : '';
+    const ket = tanpaHarga ? 'Harga per lembar belum diisi, jadi biaya masih Rp 0.' : `Harga ${rp(d.harga)} per lembar · cadangan ${d.cadangan} eksemplar per kelas.`;
+    const baris = (nama, x, tebal) => { const t = tebal ? 'th' : 'td';
+      return `<tr><${t}>${nama}</${t}><${t} class="angka-kanan">${angkaID(x.mk)}</${t}><${t} class="angka-kanan">${angkaID(x.eks)}</${t}><${t} class="angka-kanan">${angkaID(x.lembar)}</${t}><${t} class="angka-kanan">${rp(x.biaya)}</${t}></tr>`; };
+    const alurList = [[ST.COCOK, 'Menunggu dicocokkan'], [ST.SIAP, 'Siap cetak'], [ST.PAKET, 'Dalam paket'], [ST.DICETAK, 'Sudah dicetak'], [ST.DITERIMA, 'Diterima'], [ST.AMPLOP, 'Siap amplop']];
+    const sebelum = d.mk - alurList.reduce((a, [k]) => a + (d.alur[k] || 0), 0);
+    return `<div class="kisi kisi-2" style="margin-bottom:14px">
+        ${kartuPlafon('Anggaran cetak', d.total_biaya, d.plafon, d.status, ket)}
+        <section class="kartu"><h2>Rincian perhitungan</h2>
+          <div class="tabel-wrap"><table><thead><tr><th></th><th class="angka-kanan">MK</th><th class="angka-kanan">Eksemplar</th><th class="angka-kanan">Lembar</th><th class="angka-kanan">Biaya</th></tr></thead><tbody>
+            ${baris('Naskah sudah masuk', d.sudah)}${baris('Perkiraan naskah belum masuk', d.belum)}
+            ${baris('Total', { mk: d.mk, eks: d.total_eks, lembar: d.total_lembar, biaya: d.total_biaya }, true)}</tbody></table></div>
+          ${dasar ? `<p class="petunjuk">Perkiraan memakai ${dasar}.</p>` : ''}
+          <p class="petunjuk">Tiap tambahan 1 eksemplar cadangan per kelas ≈ +${angkaID(d.per_cadangan.eks)} eksemplar · +${angkaID(d.per_cadangan.lembar)} lembar · +${rp(d.per_cadangan.biaya)}. MK yang sudah dicocokkan tidak berubah.</p>
+        </section></div>
+      <div class="kisi kisi-4" style="margin-bottom:14px">
+        ${kpiDas('biru', angkaID(d.mk), 'MK dicetak', d.tanpa_cetak ? `Tanpa cetak: ${d.tanpa_cetak}` : '')}
+        ${kpiDas('', angkaID(d.total_eks), 'Total eksemplar', `Cadangan ${d.cadangan}/kelas`)}
+        ${kpiDas('', angkaID(d.total_lembar), 'Total lembar')}
+        ${kpiDas('', d.kuota ? angkaID(d.kuota) : '—', 'Kuota per naskah', 'lembar')}
+      </div>
+      <div class="kisi kisi-2">
+        <section class="kartu"><h2>Alur cetak</h2><ul class="legenda">
+          <li><span>Belum sampai tahap cetak</span><span class="n">${sebelum}</span></li>
+          ${alurList.map(([k, n]) => `<li><span>${n}</span><span class="n">${d.alur[k] || 0}</span></li>`).join('')}</ul></section>
+        <section class="kartu"><h2>Per prodi</h2><div class="tabel-wrap"><table><thead><tr><th>Prodi</th><th class="angka-kanan">MK</th><th class="angka-kanan">Eksemplar</th><th class="angka-kanan">Lembar</th><th class="angka-kanan">Biaya</th><th class="angka-kanan">Naskah belum masuk</th></tr></thead><tbody>
+          ${d.per_prodi.map(p => `<tr><td><b>${esc(p.prodi)}</b></td><td class="angka-kanan">${p.mk}</td><td class="angka-kanan">${angkaID(p.eks)}</td><td class="angka-kanan">${angkaID(p.lembar)}</td><td class="angka-kanan">${rp(p.biaya)}</td><td class="angka-kanan">${p.belum}</td></tr>`).join('') || '<tr><td colspan="6">Belum ada MK.</td></tr>'}
+          </tbody></table></div></section>
+      </div>`;
+  }
+  const STATUS_JADWAL_PG = { Terbit: 'Terbit', Draf: 'Draf (belum terbit)', Diajukan: 'Menunggu persetujuan', Disetujui: 'Disetujui, belum terbit', Ditolak: 'Ditolak', 'Belum ada': 'Belum ada draf' };
+  function dasborPengawasHtml(d) {
+    const r = d.ringkas, h = d.hari_ini;
+    const ket = `${angkaID(d.orang_hari)} orang-hari × ${rp(d.tarif)} · status jadwal: ${esc(STATUS_JADWAL_PG[d.status] || d.status)}`;
+    const hariIni = !h.total ? '<p class="petunjuk">Tidak ada sesi ujian hari ini.</p>'
+      : `<p><b>${h.hadir}</b> dari ${h.terisi} sesi sudah presensi${h.total > h.terisi ? ` · <span style="color:var(--merah)">${h.total - h.terisi} ruang tanpa pengawas</span>` : ''}.</p>
+        ${h.belum.length ? `<div class="tabel-wrap"><table><thead><tr><th>Jam</th><th>Ruang</th><th>Pengawas belum hadir</th></tr></thead><tbody>
+          ${h.belum.map(b => `<tr><td>${esc(b.mulai)}</td><td>${esc(b.ruang)}</td><td>${esc(b.pengawas)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="petunjuk">Semua sesi yang sudah mulai sudah presensi.</p>'}`;
+    const tanda = t => t === 'tinggi' ? ' <span class="lencana merah">beban tinggi</span>' : t === 'rendah' ? ' <span class="lencana kuning">beban rendah</span>' : '';
+    return `<div class="kisi kisi-2" style="margin-bottom:14px">
+        ${kartuPlafon('Anggaran honor pengawas', d.biaya, d.plafon, d.status_plafon, ket)}
+        <section class="kartu"><h2>Hari ini · ${tglIndo(h.tgl)}</h2>${hariIni}</section></div>
+      <div class="kisi kisi-4" style="margin-bottom:14px">
+        ${kpiDas('biru', r.pengawas, 'Pengawas', `Rata-rata ${desimal(d.rata)} sesi/orang`)}
+        ${kpiDas('', `${r.sesi_terisi}<small style="font-size:15px;color:var(--teks-2)"> / ${r.sesi_total}</small>`, 'Sesi terisi')}
+        ${kpiDas(r.kosong ? 'merah' : '', r.kosong, 'Ruang kosong')}
+        ${kpiDas(r.belum_konfirmasi ? 'kuning' : '', r.belum_konfirmasi, 'Belum konfirmasi')}
+      </div>
+      <section class="kartu"><div class="dok-kepala"><h2>Pengawas dan jumlah mengawas</h2>
+          <label class="sr" for="cariPgDas">Cari nama pengawas</label><input id="cariPgDas" data-cari-pg type="search" placeholder="Cari nama…" style="max-width:220px"></div>
+        <div class="tabel-wrap"><table><thead><tr><th>Nama</th><th>Jenis</th><th>Unit / prodi</th><th class="angka-kanan">Hari</th><th class="angka-kanan">Sesi</th><th class="angka-kanan">Hadir</th><th class="angka-kanan">Belum konfirmasi</th></tr></thead><tbody>
+          ${d.orang.map(p => `<tr data-nama-pg="${esc(String(p.nama).toLowerCase())}"><td><b>${esc(p.nama)}</b>${tanda(p.tanda)}</td><td>${esc(p.jenis)}</td><td>${esc(p.unit)}</td>
+            <td class="angka-kanan">${p.hari}</td><td class="angka-kanan">${p.sesi}</td><td class="angka-kanan">${p.hadir}</td><td class="angka-kanan">${p.belum_konfirmasi || ''}</td></tr>`).join('') || '<tr><td colspan="7">Belum ada pengawas di jadwal.</td></tr>'}
+          </tbody></table></div></section>`;
+  }
+  function dasborAnggaranHtml(d) {
+    const c = d.cetak, p = d.pengawas, h = d.honor;
+    const plafonTotal = (c ? c.plafon : 0) + (p ? p.plafon : 0), biayaTotal = (c ? c.total_biaya : 0) + (p ? p.biaya : 0);
+    return `<div class="kisi kisi-2" style="margin-bottom:14px">
+        ${kartuPlafon('Anggaran cetak', c.total_biaya, c.plafon, c.status, `${angkaID(c.total_lembar)} lembar × ${rp(c.harga)} · naskah belum masuk masih perkiraan`)}
+        ${p ? kartuPlafon('Anggaran honor pengawas', p.biaya, p.plafon, p.status_plafon, `${angkaID(p.orang_hari)} orang-hari × ${rp(p.tarif)} (rencana jadwal)`) : ''}
+      </div>
+      <div class="kisi kisi-2">
+        <section class="kartu"><h2>Gabungan</h2><p>Total ${rp(biayaTotal)} dari plafon ${plafonTotal > 0 ? rp(plafonTotal) : '—'}.</p>${meterPlafon(biayaTotal, plafonTotal)}
+          <p class="petunjuk">Plafon cetak dan honor tetap dinilai sendiri-sendiri.</p></section>
+        ${h ? `<section class="kartu"><h2>Realisasi honor (dari presensi)</h2>
+          <p>${angkaID(h.orang_hari)} orang-hari · kotor ${rp(h.kotor)} · bersih ${rp(h.bersih)}</p>
+          <div class="pita ${h.final ? 'hijau' : 'kuning'}"><span>${h.final ? 'Rekap honor final' : 'Rekap honor belum final'}</span></div></section>` : ''}
+      </div>`;
+  }
+  /** Dasbor pribadi. d boleh null (data mengawas belum tiba); bagian MK dihitung dari S.mk. */
+  function dasborSayaHtml(d) {
+    const dosen = d ? d.dosen : !!S.user.namaDosen;
+    const mk = S.mk.filter(m => m.saya_dosen), st = m => m.status || ST.BELUM;
+    const n = arr => mk.filter(m => arr.includes(st(m))).length;
+    const bagMk = dosen ? `<div class="kisi kisi-4" style="margin-bottom:14px">
+        ${kpiDas('biru', mk.length, 'MK saya')}
+        ${kpiDas(mk.filter(perluTindakanDosen).length ? 'merah' : '', mk.filter(perluTindakanDosen).length, 'Perlu tindakan Anda', S.config.batas_soal ? esc(sisaBatas()) : '')}
+        ${kpiDas('kuning', n([ST.SESPRODI, ST.KAPRODI, ST.COCOK]), 'Sedang diverifikasi')}
+        ${kpiDas('hijau', n([ST.SIAP, ST.PAKET, ST.DICETAK, ST.DITERIMA, ST.AMPLOP, ST.TANPA]), 'Selesai / siap cetak')}
+      </div>` : '';
+    let bagPg;
+    if (!d) bagPg = '<p class="petunjuk">Memuat jadwal mengawas…</p>';
+    else if (!d.terbit) bagPg = '<p class="petunjuk">Jadwal pengawas belum terbit.</p>';
+    else if (!d.sesi) bagPg = '<p class="petunjuk">Anda tidak terjadwal mengawas pada periode ini.</p>';
+    else bagPg = `<p><b>${d.hari}</b> hari · <b>${d.sesi}</b> sesi · sudah presensi ${d.hadir} sesi${d.perkiraan_honor ? ` · perkiraan honor kotor ${rp(d.perkiraan_honor)}` : ''}</p>
+      ${d.berikutnya.length ? `<div class="tabel-wrap"><table><thead><tr><th>Tanggal</th><th>Jam</th><th>Ruang</th><th>Mata kuliah</th></tr></thead><tbody>
+        ${d.berikutnya.map(x => `<tr><td>${tglIndo(x.tgl)}</td><td>${esc(x.mulai)}–${esc(x.selesai)}</td><td>${esc(x.ruang)}</td><td>${esc(x.mk)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="petunjuk">Tidak ada jadwal mengawas lagi.</p>'}
+      <div class="baris-tombol" style="margin-top:10px"><a class="btn" href="#/pengawas">Buka jadwal & presensi</a></div>`;
+    return `${bagMk}<section class="kartu"><h2>Jadwal mengawas saya</h2>${bagPg}</section>`;
+  }
+  function dasborMutuHtml(rows) {
+    return `<section class="kartu"><h2>Mutu verifikasi per prodi</h2>
+      <div class="tabel-wrap"><table><thead><tr><th>Prodi</th><th class="angka-kanan">MK</th><th class="angka-kanan">Sudah diajukan</th><th class="angka-kanan">Terlambat</th>
+        <th class="angka-kanan">Pernah direvisi</th><th class="angka-kanan">Jumlah revisi</th><th class="angka-kanan">Naskah tidak cocok</th><th class="angka-kanan">Rata-rata di Sesprodi</th><th class="angka-kanan">Rata-rata di Kaprodi</th></tr></thead><tbody>
+        ${rows.map(p => `<tr><td><b>${esc(p.prodi)}</b></td><td class="angka-kanan">${p.mk}</td><td class="angka-kanan">${p.diajukan} (${p.mk ? Math.round(p.diajukan / p.mk * 100) : 0}%)</td>
+          <td class="angka-kanan">${p.terlambat + p.belum_lewat}${p.belum_lewat ? ` <small class="petunjuk">(${p.belum_lewat} belum diajukan)</small>` : ''}</td>
+          <td class="angka-kanan">${p.direvisi}</td><td class="angka-kanan">${p.revisi}</td><td class="angka-kanan">${p.tidak_cocok}</td>
+          <td class="angka-kanan">${lamaJam(p.jam_sesprodi)}</td><td class="angka-kanan">${lamaJam(p.jam_kaprodi)}</td></tr>`).join('') || '<tr><td colspan="9">Belum ada data.</td></tr>'}
+      </tbody></table></div>
+      <p class="petunjuk">Rata-rata dihitung dari waktu diajukan sampai disetujui Sesprodi, dan dari Sesprodi sampai Kaprodi.</p></section>`;
+  }
+  /** Bagian interaktif dasbor (pencarian nama pengawas). */
+  function pasangDasbor(root) {
+    const cari = root.querySelector('[data-cari-pg]');
+    if (cari) cari.oninput = () => {
+      const q = cari.value.trim().toLowerCase();
+      $$('[data-nama-pg]', root).forEach(tr => { tr.hidden = !!q && !tr.dataset.namaPg.includes(q); });
+    };
+  }
+  /** Ringkasan di atas menu (bisa dilipat; pilihan dilipat diingat di perangkat ini). */
+  function pasangDasborMenu(jenis, el) {
+    const salam = el.querySelector('.salam'); if (!salam) return;
+    const judul = { cetak: 'Ringkasan cetak & anggaran', pengawas: 'Ringkasan pengawas', anggaran: 'Ringkasan anggaran', saya: 'Ringkasan saya' }[jenis];
+    let tutup = {}; try { tutup = JSON.parse(localStorage.getItem(DAS_TUTUP_KEY) || '{}'); } catch (x) { tutup = {}; }
+    salam.insertAdjacentHTML('afterend', `<details class="das-menu" data-das="${jenis}"${tutup[jenis] ? '' : ' open'}><summary>${judul}</summary><div class="das-isi"><p class="petunjuk">Memuat…</p></div></details>`);
+    const box = el.querySelector(`[data-das="${jenis}"]`);
+    box.addEventListener('toggle', () => { tutup[jenis] = !box.open; try { localStorage.setItem(DAS_TUTUP_KEY, JSON.stringify(tutup)); } catch (x) { /* abaikan */ } });
+    const gambar = d => {
+      if (!document.body.contains(box)) return;
+      const h = jenis === 'saya' && !d ? dasborSayaHtml(null) : htmlDasbor(jenis, d);
+      if (!h) { box.remove(); return; }
+      const isi = box.querySelector('.das-isi'); isi.innerHTML = h; pasangDasbor(isi);
+    };
+    if (S.dasbor) gambar(S.dasbor); else if (jenis === 'saya') gambar(null);
+    muatDasbor(d2 => { S.dasbor = d2; gambar(d2); }).then(d => { S.dasbor = d; gambar(d); })
+      .catch(e => { if (document.body.contains(box)) box.querySelector('.das-isi').innerHTML = `<p class="petunjuk">${esc(e.message)}</p>`; });
+  }
+
   /* ---------- Mata kuliah ---------- */
   function isiMk(el) {
     const u = S.user;
@@ -592,6 +802,7 @@
     el.innerHTML = `<div class="salam"><div><h1>Tugas saya</h1>
       <p>${daftar.length} MK yang Anda ampu atau verifikasi. ${S.config.batas_soal ? 'Batas pengajuan ' + tglWaktuBatas() + '.' : ''}</p></div></div>
       <div class="kisi-mk">${daftar.length ? daftar.map(kartuTugas).join('') : '<div class="kartu">Belum ada tugas. MK akan muncul di sini saat perlu tindakan Anda.</div>'}</div>`;
+    if (S.user.namaDosen || S.user.namaTendik) pasangDasborMenu('saya', el);
   }
 
   // --- Detail MK (Stitch W-05): Dok 1, Dok 2, ringkasan, dan tindakan ---
@@ -846,6 +1057,7 @@
     $$('[data-pool]', el).forEach(c => c.onchange = () => { c.checked ? poolPilih.add(c.dataset.pool) : poolPilih.delete(c.dataset.pool); isiPaket(document.getElementById('isi')); });
     const tombol = el.querySelector('#btnPaket');
     if (tombol) tombol.onclick = () => aksiPaket([...poolPilih]);
+    pasangDasborMenu('cetak', el);
     muatPaket();
   }
 
@@ -1310,6 +1522,21 @@
   }
 
   // ---- Persetujuan (Super Admin / Subbag AAKK) ----
+  /** Pratinjau biaya cetak saat angka cadangan diubah (sebelum disimpan). */
+  function simulasiCadangan(f) {
+    const inp = f && f.cadangan_per_kelas, out = $('#simCadangan'); if (!inp || !out) return;
+    const dasar = 'Eksemplar tiap kelas = peserta + cadangan. Berlaku untuk MK yang belum dicocokkan admin.';
+    const tulis = d => {
+      const c = d && d.cetak; if (!c || !document.body.contains(out)) return;
+      const v = Number(inp.value);
+      if (!Number.isInteger(v) || v < 0) { out.textContent = dasar; return; }
+      const delta = v - c.cadangan, biaya = c.total_biaya + delta * c.per_cadangan.biaya, eks = c.total_eks + delta * c.per_cadangan.eks;
+      const status = c.status === 'Menunggu naskah' ? 'belum bisa dinilai: belum ada naskah masuk, perkiraan memakai kuota penuh' : !(c.plafon > 0) ? 'plafon belum diisi' : biaya > c.plafon ? `melebihi plafon ${rp(biaya - c.plafon)}` : `di bawah plafon, sisa ${rp(c.plafon - biaya)}`;
+      out.innerHTML = `${dasar}<br>Dengan cadangan <b>${v}</b>: ±${angkaID(eks)} eksemplar, perkiraan biaya cetak <b>${rp(biaya)}</b> (${esc(status)}).${c.harga > 0 ? '' : ' Harga per lembar belum diisi.'}`;
+    };
+    inp.oninput = () => tulis(S.dasbor);
+    muatDasbor(d2 => { S.dasbor = d2; tulis(d2); }).then(d => { S.dasbor = d; tulis(d); }).catch(() => { /* pratinjau opsional */ });
+  }
   async function isiPersetujuan(el) {
     el.innerHTML = '<div class="salam"><div><h1>Persetujuan</h1><p>Permintaan yang menunggu keputusan Anda.</p></div></div><div id="daftarSetuju" class="kartu">Memuat...</div>';
     let d;
@@ -1338,6 +1565,8 @@
         <label>Nama periode<input name="periode_nama" value="${esc(c0.periode_nama || '')}" required></label>
         <label>Status<select name="periode_status"><option${c0.periode_status !== 'Selesai' ? ' selected' : ''}>Aktif</option><option${c0.periode_status === 'Selesai' ? ' selected' : ''}>Selesai</option></select></label>
         <label>Batas pengajuan soal (yyyy-mm-dd hh:mm WIB)<input name="batas_soal" value="${esc(c0.batas_soal || '')}" placeholder="2026-12-09 16:00"></label>
+        <label>Cadangan eksemplar per kelas<input type="number" min="0" max="50" step="1" name="cadangan_per_kelas" value="${esc(c0.cadangan_per_kelas === undefined || c0.cadangan_per_kelas === '' ? 5 : c0.cadangan_per_kelas)}" inputmode="numeric"></label>
+        <p class="petunjuk" id="simCadangan">Eksemplar tiap kelas = peserta + cadangan. Berlaku untuk MK yang belum dicocokkan admin.</p>
         <label>Target siap amplop (kosong = tidak ditampilkan)<input name="target_amplop" value="${esc(c0.target_amplop || '')}" placeholder="2026-12-12 16:00"></label>
         <label>Judul label ujian (kosong = otomatis dari nama periode)<input name="label_judul" value="${esc(c0.label_judul || '')}" placeholder="UJIAN TENGAH SEMESTER GANJIL"></label>
         <label>Tahun akademik di label (kosong = otomatis)<input name="label_ta" value="${esc(c0.label_ta || '')}" placeholder="TAHUN AKADEMIK 2026/2027"></label>
@@ -1346,10 +1575,11 @@
     $('#fPeriode').onsubmit = async e => {
       e.preventDefault();
       const f = e.target, er = $('#errPeriode'); er.hidden = true;
-      const payload = {}; ['periode_nama', 'periode_status', 'batas_soal', 'target_amplop', 'label_judul', 'label_ta'].forEach(k => { payload[k] = f[k].value; });
-      try { await kerjakan(() => API.tulis('periode.simpan', payload)); pesan('Pengaturan periode tersimpan.'); await segarkan(); render(); }
+      const payload = {}; ['periode_nama', 'periode_status', 'batas_soal', 'cadangan_per_kelas', 'target_amplop', 'label_judul', 'label_ta'].forEach(k => { payload[k] = f[k].value; });
+      try { await kerjakan(() => API.tulis('periode.simpan', payload)); S.dasbor = null; pesan('Pengaturan periode tersimpan.'); await segarkan(); render(); }
       catch (x) { er.textContent = x.message; er.hidden = false; }
     };
+    simulasiCadangan($('#fPeriode'));
     const keputusan = (judul, perluAlasan, kirim) => modal(judul, `<form class="formulir" id="fPutus" novalidate>
         <label>Catatan${perluAlasan ? ' (wajib)' : ' (opsional)'}<textarea name="cat" rows="3"></textarea></label>
         <p class="pesan-error" id="errPutus" hidden></p>
@@ -1464,6 +1694,7 @@
     el.innerHTML = `<div class="salam"><div><h1>Pengawas ujian</h1><p>Jadwal mengawas Anda dan presensi.</p></div></div>
       ${tabs.length > 1 ? `<div class="baris-tombol" role="tablist" style="margin-bottom:14px">${tabs.map(([id, t]) => `<button class="btn" type="button" data-tab-pg="${id}" id="tab${id[0].toUpperCase() + id.slice(1)}">${t}</button>`).join('')}</div>` : ''}
       <div id="pgIsi"></div>`;
+    if (S.user.pengelola || S.user.admin || S.user.superAdmin || S.user.keuangan) pasangDasborMenu('pengawas', el);
     $$('[data-tab-pg]', el).forEach(b => b.onclick = () => tampilTab(b.dataset.tabPg));
     tampilTab(S.tabPg && tabs.some(t => t[0] === S.tabPg) ? S.tabPg : 'saya');
   }
@@ -1927,6 +2158,7 @@
           <label>Plafon honor pengawas (Rp)<input type="number" min="0" name="plafon_pengawas" value="${esc(S.config.plafon_pengawas)}"></label>
           <div class="baris-tombol"><button class="btn utama" type="submit">Simpan plafon</button></div>
         </form></section>`;
+    pasangDasborMenu('anggaran', el);
     $('#fPlafon').onsubmit = async e => {
       e.preventDefault();
       const f = e.target;
