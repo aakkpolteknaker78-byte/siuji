@@ -1,4 +1,4 @@
 {
-  "versi": "2026.12.05-16",
-  "pesan": "Baru: pendaftaran pengguna yang menunggu tampil di menu Pengguna & peran dan bisa langsung disetujui atau ditolak. Admin juga mendapat notifikasi setiap ada pendaftaran baru."
+  "versi": "2026.12.05-20",
+  "pesan": "Perbaikan: di formulir Daftar, pilihan peran awal kini \"Dosen\" (atau \"Tendik\" bila jenis Tendik). Menu Rekap ujian juga sudah tersedia."
 }

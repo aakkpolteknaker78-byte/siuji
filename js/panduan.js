@@ -9,14 +9,18 @@ window.SIUJI_PANDUAN = {
       'Unggah dulu, baru klik <b>Ajukan</b> sebelum batas pengajuan. Bila naskah melebihi kuota, isi alasan; naskah menunggu persetujuan Subbag AAKK.',
       'Pantau pita status dan bilah posisi. Bila <b>Perlu Revisi</b>, baca catatan, <b>Unggah versi baru</b>, lalu <b>Ajukan ulang</b>.',
       'MK tim (lebih dari satu dosen): di kartu <b>Tim pengampu</b> klik <b>Pembuat soal</b> di samping nama, lalu <b>Tetapkan</b>. Hanya pembuat soal yang mengunggah dan mengajukan; yang lain memberi masukan lewat Pesan.',
-      '<b>Beranda</b> → tab <b>Saya</b> merangkum MK Anda, yang perlu tindakan, sisa waktu, dan jadwal mengawas bila ada.'] },
+      '<b>Beranda</b> → tab <b>Saya</b> merangkum MK Anda, yang perlu tindakan, sisa waktu, dan jadwal mengawas bila ada.',
+      '<b>Rekap ujian</b>: jadwal kelas yang Anda ampu (tanggal, jam, ruang, jumlah peserta).'
+    ] },
     prodi: { nama: 'Sesprodi / Kaprodi', langkah: [
       'Buka menu <b>Verifikasi</b> dan pilih MK di kolom Antrean.',
       '<b>Buka dokumennya dulu</b> (Sesprodi: Dok 1 dan Dok 2; Kaprodi: Dok 1). Tanpa itu tombol Setujui ditolak.',
       'Sesprodi mencentang 6 butir checklist; Kaprodi cukup meninjau.',
       'Klik <b>Setujui</b>, atau tulis catatan lalu <b>Minta revisi</b> agar dosen memperbaiki.',
       'MK tim tanpa pembuat soal tampil paling atas di <b>Beranda</b> → <b>Status soal</b> (juga diingatkan lewat lonceng dan email pagi); klik <b>Tetapkan</b> untuk menunjuk dosen.',
-      '<b>Beranda</b> → tab <b>Mutu verifikasi</b>: keterlambatan, jumlah revisi, dan lama naskah menunggu per prodi.'] },
+      '<b>Beranda</b> → tab <b>Mutu verifikasi</b>: keterlambatan, jumlah revisi, dan lama naskah menunggu per prodi.',
+      '<b>Rekap ujian</b>: jadwal ujian prodi Anda (kelas, mata kuliah, jam, ruang, dosen). Bisa diunduh ke Excel atau dicetak sebagai grid.'
+    ] },
     adminprodi: { nama: 'Admin Prodi', langkah: [
       'Tunggu MK berstatus <b>Diterima</b> (naskah sudah diterima dari percetakan).',
       'Buka menu <b>Siap amplop</b> dan klik <b>Tandai siap amplop</b> pada MK prodi Anda.',
@@ -26,6 +30,7 @@ window.SIUJI_PANDUAN = {
       'Menu <b>Cocokkan naskah</b>: buka Dok 2, isi eksemplar dan halaman, klik <b>Cocok · siap cetak</b>.',
       'Menu <b>Paket cetak</b>: centang MK, <b>Buat paket cetak</b>, kirim ke percetakan, lalu <b>Tandai dicetak</b>.',
       'Di <b>Mata kuliah</b>, klik <b>Terima naskah dari percetakan</b>. Lalu cetak label di menu <b>Siap amplop</b>.',
+      '<b>Rekap ujian</b>: daftar kelas, mata kuliah, dan waktunya (per kelas, per mata kuliah, per hari) dengan filter. <b>Unduh Excel</b> atau <b>Cetak jadwal (grid)</b> untuk papan pengumuman.',
       '<b>Beranda</b> → tab <b>Jadwal</b>: garis waktu per ruang tiap hari; merah = bentrok ruang, kuning = dosen dua ujian. Impor jadwal juga memeriksa bentrok sebelum diterapkan.',
       '<b>Beranda</b> → tab <b>Cetak</b> dan <b>Pengawas</b>: anggaran terhadap plafon, alur cetak, presensi hari ini, dan jumlah mengawas tiap orang.',
       'Super Admin: atur <b>cadangan eksemplar per kelas</b> di <b>Persetujuan &amp; periode</b>; bila Sesprodi/Kaprodi berhalangan, buka MK lalu <b>Ambil alih</b> dengan alasan (tercatat dan pejabat diberi notifikasi).'] },
@@ -33,7 +38,7 @@ window.SIUJI_PANDUAN = {
       'Buka menu <b>Pengawas ujian</b>. Tab <b>Jadwal saya</b> berisi sesi mengawas Anda; klik <b>Bersedia</b>, <b>Tidak bersedia</b>, atau <b>Minta ganti hari</b>.',
       'Presensi dibuka 30 menit sebelum sesi: klik <b>Presensi dengan kode di layar</b> (atau ketik kode dari label amplop), ambil foto diri di ruang ujian, lalu <b>Kirim presensi</b>.',
       'Pengelola Pengawas: bagian <b>Simulasi honor &amp; aturan sesi</b> → atur minimal/maksimal sesi per hari → <b>Simpan aturan sesi</b>.',
-      'Lalu tab <b>Kelola jadwal</b> → <b>Atur beban</b> (opsional) → <b>Buat draf otomatis</b> → atur pengawas → <b>Terbitkan jadwal</b> (bila melebihi plafon: <b>Ajukan persetujuan</b> dulu ke Admin Akademik / Super Admin).',
+      'Lalu tab <b>Kelola jadwal</b> → <b>Atur pengawas</b> (sesi per hari dan beban, opsional) → <b>Buat draf otomatis</b> → atur pengawas → <b>Terbitkan jadwal</b> (bila melebihi plafon: <b>Ajukan persetujuan</b> dulu ke Admin Akademik / Super Admin).',
       'Tidak bisa hadir? Klik <b>Tukar / serahkan</b> pada sesi Anda, sampai sesi dimulai.'] },
     keuangan: { nama: 'Keuangan', langkah: [
       'Buka menu <b>Honor &amp; plafon</b>.',
