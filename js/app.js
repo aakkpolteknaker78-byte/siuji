@@ -534,7 +534,7 @@
       const q = $('#cari').value.toLowerCase().trim();
       const prodi = $('#filterProdi').value;
       const saja = $('#filterTerlambat').getAttribute('aria-pressed') === 'true';
-      const hasil = S.mk.filter(m => (!q || [m.kode, m.nama, m.dosen, m.prodi].join(' ').toLowerCase().includes(q))
+      const hasil = S.mk.filter(m => (!q || [m.kode, m.nama, m.dosen, m.prodi, ...(m.kelas || []).map(k => k.dosen)].join(' ').toLowerCase().includes(q))
         && (!prodi || m.prodi === prodi) && (!saja || mkTerlambat(m)));
       const isi = $('#daftarMk');
       if (tampilan === 'papan') {
@@ -939,7 +939,7 @@
   async function aksiMk(aksi, idMk) {
     const m = S.mk.find(x => x.id_mk === idMk);
     if (!m) return;
-    if (aksi === 'unggah') return formUnggah(m);
+    if (aksi === 'unggah') return formUnggahDua(m);
     if (aksi === 'unggah-soal') return formUnggah(m, 'soal');
     if (aksi === 'unggah-naskah') return formUnggah(m, 'naskah');
     if (aksi === 'ajukan') return formAjukan(m);
@@ -990,6 +990,58 @@
           const h = await kerjakan(() => API.tulis('mk.gantiPengampu', { idMk: m.id_mk, nama: f.nama.value, satuSatunya: f.satu.checked }));
           tutup(); pesan(h && h.tidakBerubah ? 'Tidak ada yang berubah.' : 'Pengampu diganti.'); await segarkan(); render();
         } catch (x) { err.textContent = x.message; err.hidden = false; }
+      };
+    });
+  }
+
+  /** Satu jendela berisi Dok 1 dan Dok 2 sekaligus (tanpa dropdown). Boleh mengisi salah satu atau keduanya. */
+  function formUnggahDua(m) {
+    const st = d => d ? `<span class="ok-teks">Sudah ada · v${d.versi}${d.halaman ? ', ' + d.halaman + ' lembar' : ''}</span>` : '<span class="belum-teks">Belum diunggah</span>';
+    const kq = m.kuota ? `; kuota ${m.kuota} lembar per naskah` : '';
+    modal(`Unggah dokumen · ${m.kode}`, `
+      <form class="formulir" id="fUnggah2" novalidate>
+        <fieldset class="blok-dok"><legend>Dok 1 · Naskah Ujian Lengkap</legend>
+          <p class="petunjuk">${st(m.soal)}. Soal, kunci jawaban, dan rubrik dalam satu berkas. PDF atau DOCX, maks 20 MB.</p>
+          <label>Berkas Dok 1${m.soal ? ' (kosongkan bila tidak diganti)' : ''}<input type="file" name="soal" accept=".pdf,.docx"></label>
+        </fieldset>
+        <fieldset class="blok-dok"><legend>Dok 2 · Naskah Ujian Cetak</legend>
+          <p class="petunjuk">${st(m.naskah)}. Soal saja, tanpa kunci jawaban dan rubrik. PDF A4, maks 20 MB. Jumlah halaman dihitung otomatis${kq}.</p>
+          <label>Berkas Dok 2${m.naskah ? ' (kosongkan bila tidak diganti)' : ''}<input type="file" name="naskah" accept=".pdf"></label>
+          <label class="baris-tombol" style="font-weight:600"><input type="checkbox" name="pernyataan"> Saya menyatakan Dok 2 sama dengan soal di Dok 1 dan tidak memuat kunci jawaban atau rubrik.</label>
+        </fieldset>
+        <p class="info-kuota kuning" id="warnDok2" hidden>Dok 2 belum diunggah. Naskah belum bisa diajukan sampai Dok 2 ada.</p>
+        <p class="pesan-error" id="errUnggah2" hidden></p>
+        <div class="baris-tombol"><button class="btn utama" type="submit">Unggah</button></div>
+      </form>`, (w, tutup) => {
+      const f = w.querySelector('#fUnggah2'), warn = w.querySelector('#warnDok2'), er = w.querySelector('#errUnggah2');
+      const cekWarn = () => { warn.hidden = !!(m.naskah || f.naskah.files[0]); };
+      f.soal.onchange = cekWarn; f.naskah.onchange = cekWarn; cekWarn();
+      f.onsubmit = async e => {
+        e.preventDefault();
+        const salah = t => { er.textContent = t; er.hidden = false; };
+        er.hidden = true;
+        const d1 = f.soal.files[0], d2 = f.naskah.files[0];
+        if (!d1 && !d2) return salah('Pilih berkas Dok 1, Dok 2, atau keduanya.');
+        for (const b of [d1, d2]) if (b && b.size > 20 * 1048576) return salah(`${b.name} lebih dari 20 MB.`);
+        if (d2 && d2.name.split('.').pop().toLowerCase() !== 'pdf') return salah('Dok 2 harus berformat PDF.');
+        if (d2 && !f.pernyataan.checked) return salah('Centang pernyataan Dok 2 dulu.');
+        const kirim = async (berkas, jenis) => {
+          const b64 = await bacaBase64(berkas), ext = berkas.name.split('.').pop().toLowerCase();
+          await API.tulis('dok.unggah', { idMk: m.id_mk, jenis, namaFile: berkas.name, ext, b64, pernyataan: jenis === 'soal' ? true : f.pernyataan.checked });
+        };
+        const selesai = [];
+        try {
+          await kerjakan(async () => {
+            if (d1) { await kirim(d1, 'soal'); selesai.push('Dok 1'); }
+            if (d2) { await kirim(d2, 'naskah'); selesai.push('Dok 2'); }
+          });
+        } catch (x) { if (selesai.length) segarkan().then(render); return salah((selesai.length ? selesai.join(' dan ') + ' sudah terunggah, tetapi ' : '') + x.message); }
+        tutup();
+        await segarkan(); render();
+        const baru = S.mk.find(x => x.id_mk === m.id_mk) || m, q = d2 ? infoKuota(baru) : null;
+        if (q && q.kelas === 'kuning') pesan(q.teks, true);
+        else if (!baru.naskah) pesan(`${selesai.join(' dan ')} terunggah. Dok 2 belum ada, jadi naskah belum bisa diajukan.`, true);
+        else pesan(`${selesai.join(' dan ')} terunggah.`);
       };
     });
   }
