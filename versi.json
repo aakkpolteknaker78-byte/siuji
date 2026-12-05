@@ -1,4 +1,4 @@
 {
-  "versi": "2026.12.05-6",
-  "pesan": "Baru: Beranda punya tab ringkasan per peran (Saya, Cetak, Pengawas, Anggaran, Mutu verifikasi), total anggaran cetak dan honor terhadap plafon, serta cadangan eksemplar per kelas di Pengaturan periode."
+  "versi": "2026.12.05-7",
+  "pesan": "Baru: Beranda punya tab ringkasan per peran, total anggaran cetak dan honor terhadap plafon, batas lembar per naskah (kosong = otomatis), pemisah ribuan di kotak plafon, dan cadangan eksemplar per kelas di Pengaturan periode."
 }

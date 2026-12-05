@@ -590,7 +590,7 @@
   }
   function dasborCetakHtml(d) {
     const tanpaHarga = !(d.harga > 0);
-    const dasar = !d.belum.mk ? '' : d.belum.dasar === 'rata-rata' ? `rata-rata ${desimal(d.belum.hal_est)} halaman dari naskah yang sudah masuk`
+    const dasar = !d.belum.mk ? '' : d.belum.dasar === 'batas' ? `batas ${d.batas_manual} lembar per naskah (diisi Keuangan)` : d.belum.dasar === 'rata-rata' ? `rata-rata ${desimal(d.belum.hal_est)} halaman dari naskah yang sudah masuk`
       : d.belum.dasar === 'kuota' ? `kuota ${d.kuota} lembar per naskah (belum ada naskah yang masuk)` : '';
     const ket = tanpaHarga ? 'Harga per lembar belum diisi, jadi biaya masih Rp 0.' : `Harga ${rp(d.harga)} per lembar · cadangan ${d.cadangan} eksemplar per kelas.`;
     const baris = (nama, x, tebal) => { const t = tebal ? 'th' : 'td';
@@ -604,13 +604,14 @@
             ${baris('Naskah sudah masuk', d.sudah)}${baris('Perkiraan naskah belum masuk', d.belum)}
             ${baris('Total', { mk: d.mk, eks: d.total_eks, lembar: d.total_lembar, biaya: d.total_biaya }, true)}</tbody></table></div>
           ${dasar ? `<p class="petunjuk">Perkiraan memakai ${dasar}.</p>` : ''}
+          ${d.kuota && d.harga ? `<p class="petunjuk">Bila semua MK memakai penuh ${d.kuota} lembar: ${angkaID(d.maks.lembar)} lembar = ${rp(d.maks.biaya)}.</p>` : ''}
           <p class="petunjuk">Tiap tambahan 1 eksemplar cadangan per kelas ≈ +${angkaID(d.per_cadangan.eks)} eksemplar · +${angkaID(d.per_cadangan.lembar)} lembar · +${rp(d.per_cadangan.biaya)}. MK yang sudah dicocokkan tidak berubah.</p>
         </section></div>
       <div class="kisi kisi-4" style="margin-bottom:14px">
         ${kpiDas('biru', angkaID(d.mk), 'MK dicetak', d.tanpa_cetak ? `Tanpa cetak: ${d.tanpa_cetak}` : '')}
         ${kpiDas('', angkaID(d.total_eks), 'Total eksemplar', `Cadangan ${d.cadangan}/kelas`)}
         ${kpiDas('', angkaID(d.total_lembar), 'Total lembar')}
-        ${kpiDas('', d.kuota ? angkaID(d.kuota) : '—', 'Kuota per naskah', 'lembar')}
+        ${kpiDas('', d.kuota ? angkaID(d.kuota) : '—', 'Kuota per naskah', d.batas_manual ? 'lembar · batas Keuangan' : 'lembar · otomatis')}
       </div>
       <div class="kisi kisi-2">
         <section class="kartu"><h2>Alur cetak</h2><ul class="legenda">
@@ -2147,24 +2148,69 @@
   }
 
   /* ---------- Keuangan ---------- */
+  /* Pemisah ribuan di kotak angka: tampil "1.000.000", dikirim "1000000". Kursor tetap di posisi angka yang sama. */
+  const fmtRibuan = v => { const d = String(v === null || v === undefined ? '' : v).replace(/\D/g, ''); return d ? Number(d).toLocaleString('id-ID') : ''; };
+  const angkaDari = v => String(v === null || v === undefined ? '' : v).replace(/\D/g, '');
+  function pasangRibuan(root) {
+    $$('input[data-ribuan]', root).forEach(inp => {
+      const awal = inp.value.trim();     // nilai mentah dari sheet bisa "250000.0"
+      inp.value = fmtRibuan(/^\d+\.\d{1,2}$/.test(awal) ? String(Math.round(Number(awal))) : awal);
+      inp.addEventListener('input', () => {
+        const pos = inp.selectionStart || 0, digit = inp.value.slice(0, pos).replace(/\D/g, '').length;
+        inp.value = fmtRibuan(inp.value);
+        let i = 0, n = 0; while (i < inp.value.length && n < digit) { if (/\d/.test(inp.value[i])) n++; i++; }
+        try { inp.setSelectionRange(i, i); } catch (x) { /* abaikan */ }
+      });
+    });
+  }
+  /** Perkiraan total cetak saat plafon, harga, atau batas lembar diketik (sebelum disimpan). */
+  function estimasiCetak(f) {
+    const out = $('#estCetak'); if (!f || !out) return;
+    const tulis = d => {
+      if (!document.body.contains(out)) return;
+      const c = d && d.cetak;
+      if (!c) { out.innerHTML = ''; return; }
+      const plafon = Number(angkaDari(f.plafon_cetak.value)) || 0, harga = Number(angkaDari(f.harga_lembar.value)) || 0;
+      const batas = Number(angkaDari(f.lembar_per_naskah.value)) || 0, eks = c.total_eks;
+      if (!harga) { out.innerHTML = '<p class="petunjuk">Isi harga per lembar untuk melihat perkiraan biaya.</p>'; return; }
+      const otomatis = plafon && eks ? Math.floor(Math.floor(plafon / harga) / eks) : 0;
+      const kuota = batas || otomatis;
+      if (!kuota) { out.innerHTML = `<p class="petunjuk">Isi plafon cetak atau batas lembar per naskah. Total saat ini ${angkaID(eks)} eksemplar.</p>`; return; }
+      const maksL = kuota * eks, maksB = maksL * harga;
+      const nilai = b => !plafon ? '<span>plafon belum diisi</span>' : b > plafon
+        ? `<b style="color:var(--merah)">melebihi plafon ${rp(b - plafon)}</b>` : `<b style="color:var(--hijau)">di bawah plafon, sisa ${rp(plafon - b)}</b>`;
+      const nyata = c.sudah.mk ? (c.sudah.lembar + kuota * c.belum.eks) * harga : 0;
+      out.innerHTML = `<p><b>${batas ? 'Batas ' + batas + ' lembar per naskah' : 'Otomatis: ' + otomatis + ' lembar per naskah'}</b>${batas ? '' : ` <span class="petunjuk">(plafon ÷ harga ÷ ${angkaID(eks)} eksemplar)</span>`}</p>
+        <p>Paling banyak: ${kuota} lembar × ${angkaID(eks)} eksemplar = ${angkaID(maksL)} lembar × ${rp(harga)} = <b>${rp(maksB)}</b> → ${nilai(maksB)}</p>
+        ${nyata ? `<p>Perkiraan dengan ${c.sudah.mk} naskah yang sudah masuk (halaman asli) + sisanya ${kuota} lembar: <b>${rp(nyata)}</b> → ${nilai(nyata)}</p>` : ''}
+        <p class="petunjuk">Eksemplar = peserta + cadangan ${c.cadangan} per kelas. Naskah dosen yang melebihi batas perlu persetujuan Subbag AAKK.</p>`;
+    };
+    ['plafon_cetak', 'harga_lembar', 'lembar_per_naskah'].forEach(k => f[k].addEventListener('input', () => tulis(S.dasbor)));
+    if (S.dasbor) tulis(S.dasbor);
+    muatDasbor(d2 => { S.dasbor = d2; tulis(d2); }).then(d => { S.dasbor = d; tulis(d); }).catch(() => { out.innerHTML = ''; });
+  }
   async function isiKeuangan(el) {
     el.innerHTML = `<div class="salam"><div><h1>Honor & plafon</h1><p>Rekap honor pengawas dan plafon cetak.</p></div></div>
       <div id="kAnggaran"></div>
       <div id="kIsi"><div class="kartu">Memuat rekap…</div></div>
       <section class="kartu" style="margin-top:14px"><h2>Plafon dan harga lembar</h2>
         <form class="formulir" id="fPlafon" novalidate>
-          <label>Plafon cetak (Rp)<input type="number" min="0" name="plafon_cetak" value="${esc(S.config.plafon_cetak)}"></label>
-          <label>Harga per lembar (Rp)<input type="number" min="0" name="harga_lembar" value="${esc(S.config.harga_lembar)}"></label>
-          <label>Plafon honor pengawas (Rp)<input type="number" min="0" name="plafon_pengawas" value="${esc(S.config.plafon_pengawas)}"></label>
+          <label>Plafon cetak (Rp)<input type="text" inputmode="numeric" autocomplete="off" data-ribuan name="plafon_cetak" value="${esc(S.config.plafon_cetak)}"></label>
+          <label>Harga per lembar (Rp)<input type="text" inputmode="numeric" autocomplete="off" data-ribuan name="harga_lembar" value="${esc(S.config.harga_lembar)}"></label>
+          <label>Batas lembar per naskah (kosong = otomatis dari plafon)<input type="text" inputmode="numeric" autocomplete="off" data-ribuan name="lembar_per_naskah" value="${esc(S.config.lembar_per_naskah || '')}" placeholder="otomatis"></label>
+          <div class="kartu-sim" id="estCetak" aria-live="polite"><p class="petunjuk">Menghitung perkiraan…</p></div>
+          <label>Plafon honor pengawas (Rp)<input type="text" inputmode="numeric" autocomplete="off" data-ribuan name="plafon_pengawas" value="${esc(S.config.plafon_pengawas)}"></label>
           <div class="baris-tombol"><button class="btn utama" type="submit">Simpan plafon</button></div>
         </form></section>`;
     pasangDasborMenu('anggaran', el);
+    pasangRibuan($('#fPlafon'));
+    estimasiCetak($('#fPlafon'));
     $('#fPlafon').onsubmit = async e => {
       e.preventDefault();
-      const f = e.target;
+      const f = e.target, v = k => angkaDari(f[k].value);
       try {
-        const cfg = await kerjakan(() => API.tulis('plafon.simpan', { plafon_cetak: f.plafon_cetak.value, harga_lembar: f.harga_lembar.value, plafon_pengawas: f.plafon_pengawas.value }));
-        S.config = cfg; pesan('Plafon tersimpan.');
+        const cfg = await kerjakan(() => API.tulis('plafon.simpan', { plafon_cetak: v('plafon_cetak'), harga_lembar: v('harga_lembar'), lembar_per_naskah: v('lembar_per_naskah'), plafon_pengawas: v('plafon_pengawas') }));
+        S.config = cfg; S.dasbor = null; pesan('Plafon tersimpan.'); render();
       } catch (x) { /* pesan sudah tampil */ }
     };
     const gambarAnggaran = a => {

@@ -427,3 +427,5 @@ span.rk-kosong, i.rk-kosong { background: #E24B4A; }
 @media (prefers-reduced-motion: reduce) { .meter-plafon i { transition: none; } }
 .das-menu td.angka-kanan, .das-menu th.angka-kanan, #ringkasan td.angka-kanan, #ringkasan th.angka-kanan { white-space: nowrap; }
 [data-cari-pg] { font: inherit; font-size: 15px; padding: 8px 12px; min-height: 40px; border: 1.5px solid var(--garis); border-radius: 10px; background: var(--latar, transparent); color: inherit; width: 100%; }
+.kartu-sim { border: 1.5px dashed var(--garis); border-radius: 12px; padding: 10px 14px; display: grid; gap: 4px; }
+.kartu-sim p { margin: 0; }
