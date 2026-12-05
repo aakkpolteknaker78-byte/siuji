@@ -1695,7 +1695,15 @@
     el.innerHTML = `<div class="salam"><div><h1>Pengawas ujian</h1><p>Jadwal mengawas Anda dan presensi.</p></div></div>
       ${tabs.length > 1 ? `<div class="baris-tombol" role="tablist" style="margin-bottom:14px">${tabs.map(([id, t]) => `<button class="btn" type="button" data-tab-pg="${id}" id="tab${id[0].toUpperCase() + id.slice(1)}">${t}</button>`).join('')}</div>` : ''}
       <div id="pgIsi"></div>`;
-    if (S.user.pengelola || S.user.admin || S.user.superAdmin || S.user.keuangan) pasangDasborMenu('pengawas', el);
+    if (S.user.pengelola || S.user.admin || S.user.superAdmin || S.user.keuangan) {
+      pasangDasborMenu('pengawas', el);
+      let tutup = {}; try { tutup = JSON.parse(localStorage.getItem(DAS_TUTUP_KEY) || '{}'); } catch (x) { tutup = {}; }
+      const ring = el.querySelector('[data-das="pengawas"]') || el.querySelector('.salam');
+      ring.insertAdjacentHTML('afterend', `<details class="das-menu" data-das="simpg"${tutup.simpg ? '' : ' open'}><summary>Simulasi honor & aturan sesi</summary><div id="simPgWadah"></div></details>`);
+      const det = el.querySelector('[data-das="simpg"]');
+      det.addEventListener('toggle', () => { tutup.simpg = !det.open; try { localStorage.setItem(DAS_TUTUP_KEY, JSON.stringify(tutup)); } catch (x) { /* abaikan */ } });
+      pasangSimPengawas($('#simPgWadah'));
+    }
     $$('[data-tab-pg]', el).forEach(b => b.onclick = () => tampilTab(b.dataset.tabPg));
     tampilTab(S.tabPg && tabs.some(t => t[0] === S.tabPg) ? S.tabPg : 'saya');
   }
@@ -2189,27 +2197,106 @@
     if (S.dasbor) tulis(S.dasbor);
     muatDasbor(d2 => { S.dasbor = d2; tulis(d2); }).then(d => { S.dasbor = d; tulis(d); }).catch(() => { out.innerHTML = ''; });
   }
+  /**
+   * Simulasi honor pengawas: satu ruang-sesi = satu pengawas.
+   * Kebutuhan minimal per hari = maks(ceil(ruang-sesi ÷ maks sesi per orang), ruang terbanyak bersamaan).
+   * Semua orang boleh mencoba angka; tarif & plafon disimpan Keuangan, aturan sesi disimpan Pengelola.
+   */
+  function pasangSimPengawas(wadah) {
+    if (!wadah) return;
+    const judul = '<h2>Simulasi honor pengawas</h2>';
+    wadah.innerHTML = `<section class="kartu">${judul}<p class="petunjuk">Memuat…</p></section>`;
+    const gambar = d => {
+      if (!document.body.contains(wadah)) return;
+      const ro = b => b ? '' : ' <small class="petunjuk">(coba-coba saja)</small>';
+      wadah.innerHTML = `<section class="kartu">${judul}
+        <p class="petunjuk">Satu ruang-sesi = satu pengawas. Jadwal saat ini: ${angkaID(d.ruang_sesi)} ruang-sesi dalam ${d.hari.length} hari ujian.</p>
+        <form class="formulir" id="fSimPg" novalidate>
+          <div class="kisi kisi-2">
+            <label>Tarif per orang-hari (Rp)${ro(d.bisa_tarif)}<input type="text" inputmode="numeric" autocomplete="off" data-ribuan name="tarif" value="${esc(d.tarif)}"></label>
+            <label>Plafon honor pengawas (Rp)${ro(d.bisa_tarif)}<input type="text" inputmode="numeric" autocomplete="off" data-ribuan name="plafon" value="${esc(d.plafon)}"></label>
+            <label>Minimal sesi per orang per hari${ro(d.bisa_sesi)}<input type="number" min="1" max="6" step="1" inputmode="numeric" name="min" value="${esc(d.sesi_min)}"></label>
+            <label>Maksimal sesi per orang per hari${ro(d.bisa_sesi)}<input type="number" min="1" max="6" step="1" inputmode="numeric" name="maks" value="${esc(d.sesi_maks)}"></label>
+          </div>
+          <div class="kartu-sim" id="hasilSimPg" aria-live="polite"></div>
+          <p class="pesan-error" id="errSimPg" hidden></p>
+          <div class="baris-tombol">
+            ${d.bisa_tarif ? '<button class="btn utama" type="button" id="bSimTarif">Simpan tarif & plafon</button>' : ''}
+            ${d.bisa_sesi ? '<button class="btn utama" type="button" id="bSimSesi">Simpan aturan sesi</button>' : ''}
+          </div>
+          <p class="petunjuk">Tarif dan plafon disimpan Admin Keuangan. Aturan sesi disimpan Pengelola Pengawas dan dipakai saat <b>Buat draf otomatis</b> berikutnya; hasil draf tetap bisa diubah manual.</p>
+        </form></section>`;
+      const f = $('#fSimPg', wadah), out = $('#hasilSimPg', wadah), er = $('#errSimPg', wadah);
+      pasangRibuan(f);
+      const butuh = (maks, h) => Math.max(Math.ceil(h.sesi / maks), h.puncak);
+      const total = maks => d.hari.reduce((a, h) => a + butuh(maks, h), 0);
+      const tulis = () => {
+        const tarif = Number(angkaDari(f.tarif.value)) || 0, plafon = Number(angkaDari(f.plafon.value)) || 0;
+        const min = Number(f.min.value), maks = Number(f.maks.value);
+        er.hidden = true;
+        if (!d.hari.length) { out.innerHTML = '<p class="petunjuk">Belum ada jadwal ujian. Impor jadwal dulu agar simulasi bisa dihitung.</p>'; return; }
+        if (!Number.isInteger(maks) || maks < 1 || maks > 6) { out.innerHTML = '<p class="petunjuk">Isi maksimal sesi 1–6.</p>'; return; }
+        if (Number.isInteger(min) && min > maks) { er.textContent = 'Minimal sesi tidak boleh lebih dari maksimal.'; er.hidden = false; }
+        const nilai = b => !plafon ? '<span class="petunjuk">plafon belum diisi</span>' : b > plafon
+          ? `<b style="color:var(--merah)">melebihi plafon ${rp(b - plafon)}</b>` : `<b style="color:var(--hijau)">di bawah plafon, sisa ${rp(plafon - b)}</b>`;
+        const n = total(maks), biaya = n * tarif, muat = tarif ? Math.floor(plafon / tarif) : 0;
+        const pilihan = [...new Set([2, 3, 4, maks])].filter(x => x >= 1 && x <= 6).sort((a, b) => a - b);
+        const kurang = d.hari.map(h => ({ h, k: butuh(maks, h) - h.tersedia })).filter(x => x.k > 0);
+        const dr = d.draf;
+        out.innerHTML = `
+          <p>Kebutuhan minimal: <b>${angkaID(n)} orang-hari</b> × ${rp(tarif)} = <b>${rp(biaya)}</b> → ${nilai(biaya)}</p>
+          ${plafon && tarif ? `<p>Plafon cukup untuk ${angkaID(muat)} orang-hari.</p>` : ''}
+          <p>${dr.orang_hari ? `Draf jadwal sekarang: ${angkaID(dr.orang_hari)} orang-hari = ${rp(dr.orang_hari * tarif)} → ${nilai(dr.orang_hari * tarif)}` : 'Draf jadwal pengawas belum dibuat.'}</p>
+          <p class="petunjuk">Perbandingan: ${pilihan.map(x => { const t = total(x); const teks = `maks ${x} sesi → ${angkaID(t)} orang-hari (${rp(t * tarif)})`; return x === maks ? `<b>${teks}</b>` : teks; }).join(' · ')}</p>
+          ${kurang.length ? `<p style="color:var(--merah)"><b>Pengawas kurang</b> pada ${kurang.length} hari: ${kurang.map(x => `${esc(tglIndo(x.h.tgl))} (kurang ${x.k})`).join(', ')}.</p>` : '<p class="petunjuk">Jumlah pengawas yang tersedia cukup untuk setiap hari.</p>'}
+          <details><summary>Rincian per hari</summary><div class="tabel-wrap"><table><thead><tr><th>Tanggal</th><th class="angka-kanan">Ruang-sesi</th><th class="angka-kanan">Ruang bersamaan</th><th class="angka-kanan">Butuh orang</th><th class="angka-kanan">Tersedia</th></tr></thead><tbody>
+            ${d.hari.map(h => { const b = butuh(maks, h); return `<tr><td>${esc(tglIndo(h.tgl))}</td><td class="angka-kanan">${h.sesi}</td><td class="angka-kanan">${h.puncak}${h.jam_puncak ? ` <small class="petunjuk">(${esc(h.jam_puncak)})</small>` : ''}</td><td class="angka-kanan">${b}</td><td class="angka-kanan"${h.tersedia < b ? ' style="color:var(--merah);font-weight:700"' : ''}>${h.tersedia}</td></tr>`; }).join('')}
+          </tbody></table></div>
+          <p class="petunjuk">Butuh orang = ruang-sesi ÷ maks sesi per orang (dibulatkan ke atas), tetapi tidak kurang dari jumlah ruang yang berjalan bersamaan. Hasil draf otomatis bisa sedikit lebih banyak karena dosen tidak mengawas kelasnya sendiri dan aturan lain.</p></details>`;
+      };
+      ['tarif', 'plafon', 'min', 'maks'].forEach(k => f[k].addEventListener('input', tulis));
+      tulis();
+      const bT = $('#bSimTarif', wadah), bS = $('#bSimSesi', wadah);
+      if (bT) bT.onclick = async () => {
+        try {
+          const cfg = await kerjakan(() => API.tulis('plafon.simpan', { tarif_pengawas_per_hari: angkaDari(f.tarif.value), plafon_pengawas: angkaDari(f.plafon.value) }));
+          S.config = cfg; S.dasbor = null; pesan('Tarif dan plafon honor pengawas tersimpan.'); pasangSimPengawas(wadah);
+        } catch (x) { er.textContent = x.message; er.hidden = false; }
+      };
+      if (bS) bS.onclick = async () => {
+        try {
+          await kerjakan(() => API.tulis('pengawas.aturSesi', { min: f.min.value, maks: f.maks.value }));
+          S.dasbor = null;
+          pesan(d.draf.status === 'Belum ada' ? 'Aturan sesi tersimpan. Dipakai saat Buat draf otomatis.' : 'Aturan sesi tersimpan. Klik Buat draf otomatis di Kelola jadwal untuk menyusun ulang dengan aturan baru.');
+          pasangSimPengawas(wadah);
+        } catch (x) { er.textContent = x.message; er.hidden = false; }
+      };
+    };
+    API.baca('pengawas.simulasi', {}, d2 => gambar(d2)).then(gambar)
+      .catch(e => { if (document.body.contains(wadah)) wadah.innerHTML = `<section class="kartu">${judul}<p class="petunjuk">${esc(e.message)}</p></section>`; });
+  }
   async function isiKeuangan(el) {
     el.innerHTML = `<div class="salam"><div><h1>Honor & plafon</h1><p>Rekap honor pengawas dan plafon cetak.</p></div></div>
       <div id="kAnggaran"></div>
       <div id="kIsi"><div class="kartu">Memuat rekap…</div></div>
-      <section class="kartu" style="margin-top:14px"><h2>Plafon dan harga lembar</h2>
+      <section class="kartu" style="margin-top:14px"><h2>Plafon cetak dan harga lembar</h2>
         <form class="formulir" id="fPlafon" novalidate>
           <label>Plafon cetak (Rp)<input type="text" inputmode="numeric" autocomplete="off" data-ribuan name="plafon_cetak" value="${esc(S.config.plafon_cetak)}"></label>
           <label>Harga per lembar (Rp)<input type="text" inputmode="numeric" autocomplete="off" data-ribuan name="harga_lembar" value="${esc(S.config.harga_lembar)}"></label>
           <label>Batas lembar per naskah (kosong = otomatis dari plafon)<input type="text" inputmode="numeric" autocomplete="off" data-ribuan name="lembar_per_naskah" value="${esc(S.config.lembar_per_naskah || '')}" placeholder="otomatis"></label>
           <div class="kartu-sim" id="estCetak" aria-live="polite"><p class="petunjuk">Menghitung perkiraan…</p></div>
-          <label>Plafon honor pengawas (Rp)<input type="text" inputmode="numeric" autocomplete="off" data-ribuan name="plafon_pengawas" value="${esc(S.config.plafon_pengawas)}"></label>
-          <div class="baris-tombol"><button class="btn utama" type="submit">Simpan plafon</button></div>
-        </form></section>`;
+          <div class="baris-tombol"><button class="btn utama" type="submit">Simpan plafon cetak</button></div>
+        </form></section>
+      <div id="simPgWadah" style="margin-top:14px"></div>`;
     pasangDasborMenu('anggaran', el);
     pasangRibuan($('#fPlafon'));
     estimasiCetak($('#fPlafon'));
+    pasangSimPengawas($('#simPgWadah'));
     $('#fPlafon').onsubmit = async e => {
       e.preventDefault();
       const f = e.target, v = k => angkaDari(f[k].value);
       try {
-        const cfg = await kerjakan(() => API.tulis('plafon.simpan', { plafon_cetak: v('plafon_cetak'), harga_lembar: v('harga_lembar'), lembar_per_naskah: v('lembar_per_naskah'), plafon_pengawas: v('plafon_pengawas') }));
+        const cfg = await kerjakan(() => API.tulis('plafon.simpan', { plafon_cetak: v('plafon_cetak'), harga_lembar: v('harga_lembar'), lembar_per_naskah: v('lembar_per_naskah') }));
         S.config = cfg; S.dasbor = null; pesan('Plafon tersimpan.'); render();
       } catch (x) { /* pesan sudah tampil */ }
     };
