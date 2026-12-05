@@ -26,11 +26,12 @@ window.SIUJI_PANDUAN = {
     pengawas: { nama: 'Pengawas ujian', langkah: [
       'Buka menu <b>Pengawas ujian</b>. Tab <b>Jadwal saya</b> berisi sesi mengawas Anda; klik <b>Bersedia</b>, <b>Tidak bersedia</b>, atau <b>Minta ganti hari</b>.',
       'Presensi dibuka 30 menit sebelum sesi: klik <b>Presensi dengan kode di layar</b> (atau ketik kode dari label amplop), ambil foto diri di ruang ujian, lalu <b>Kirim presensi</b>.',
-      'Pengelola Pengawas: tab <b>Kelola jadwal</b> → <b>Buat draf otomatis</b> → atur pengawas → <b>Ajukan anggaran</b> → setelah Keuangan setuju, <b>Terbitkan jadwal</b>.'] },
+      'Pengelola Pengawas: tab <b>Kelola jadwal</b> → <b>Atur beban</b> (opsional) → <b>Buat draf otomatis</b> → atur pengawas → <b>Terbitkan jadwal</b> (bila melebihi plafon: <b>Ajukan persetujuan</b> dulu ke Admin Akademik / Super Admin).',
+      'Tidak bisa hadir? Klik <b>Tukar / serahkan</b> pada sesi Anda, sampai sesi dimulai.'] },
     keuangan: { nama: 'Keuangan', langkah: [
       'Buka menu <b>Honor &amp; plafon</b>.',
       'Isi plafon cetak, harga lembar, dan plafon honor pengawas, lalu <b>Simpan plafon</b>.',
-      'Bila ada anggaran pengawas yang diajukan, klik <b>Setujui</b> atau <b>Tolak</b> pada kartu Anggaran pengawas.',
+      'Plafon honor pengawas menentukan alur: di bawah plafon jadwal langsung terbit, di atasnya disetujui Admin Akademik / Super Admin. Rekap ada di <b>Pengawas ujian</b> → <b>Rekap pengawas</b>.',
       'Pilih tarif PPh tiap pengawas (0%, 5%, 15%), lalu <b>Kunci rekap honor (final)</b>.'] },
   },
 };

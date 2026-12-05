@@ -151,6 +151,7 @@ td.angka-kanan, th.angka-kanan { text-align: right; font-variant-numeric: tabula
   .kerangka { grid-template-columns: 1fr; }
   .sisi { position: fixed; inset: 0 auto 0 0; width: min(300px, 86vw); z-index: 50; transform: translateX(-105%); transition: transform .2s ease; box-shadow: var(--bayang); }
   .sisi.terbuka { transform: none; }
+  .latar-sisi:not([hidden]) { display: block; position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 49; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .btn-menu { display: inline-flex; min-height: 44px; min-width: 44px; align-items: center; justify-content: center; border-radius: 12px; border: 1.5px solid var(--garis); background: var(--kartu); font-size: 18px; font-weight: 800; }
   .kisi-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kisi-2 { grid-template-columns: 1fr; }
@@ -239,6 +240,7 @@ td.angka-kanan, th.angka-kanan { text-align: right; font-variant-numeric: tabula
 
 /* Bilah bawah HP: maksimal 5 menu (panduan UI/UX), sisanya lewat "Lainnya". */
 .bilah-bawah { display: none; }
+.latar-sisi { display: none; }
 @media (max-width: 900px) {
   .bilah-bawah { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--kartu); border-top: 1px solid var(--garis); padding: 6px 6px max(6px, env(safe-area-inset-bottom)); }
   .bilah-bawah button { min-height: 56px; border: 0; background: none; color: var(--teks-2); font-size: 12px; font-weight: 600; display: grid; place-items: center; gap: 2px; border-radius: 10px; padding: 4px 2px; }
@@ -378,3 +380,34 @@ td.angka-kanan, th.angka-kanan { text-align: right; font-variant-numeric: tabula
   font-size: 12px; font-weight: 800; line-height: 22px; text-align: center; }
 .bilah-bawah .hitung-menu { position: absolute; top: 2px; right: calc(50% - 22px); margin: 0; min-width: 18px; height: 18px; line-height: 18px; font-size: 11px; }
 .lencana.pesan-baru { background: color-mix(in srgb, var(--biru) 16%, transparent); color: var(--biru); font-weight: 700; }
+
+/* Tanya AI */
+.tanya-ai textarea { resize: vertical; min-height: 84px; }
+.jawab-ai { margin-top: 12px; border: 1px solid var(--garis); border-left: 4px solid var(--biru); border-radius: 12px; padding: 12px 14px; background: var(--latar); display: grid; gap: 8px; line-height: 1.6; }
+.jawab-ai .tanya-ulang { margin: 0; font-weight: 700; }
+
+.item-tukar { border-top: 1px solid var(--garis); padding: 10px 0; line-height: 1.55; }
+.item-tukar:first-of-type { border-top: 0; }
+.formulir input[type=radio], .formulir input[type=checkbox] { width: 18px; height: 18px; min-height: 0; flex: none; padding: 0; margin: 0; }
+
+/* Rekap pengawas */
+.rk-legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 13px; color: var(--teks-2); }
+.rk-legenda i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.rk-baris { display: grid; grid-template-columns: minmax(110px, 190px) minmax(0, 1fr) 92px; gap: 8px; align-items: center; padding: 4px 0; }
+.rk-nama { font-size: 14px; line-height: 1.25; overflow-wrap: anywhere; }
+.rk-nama small { display: block; font-size: 12px; color: var(--teks-2); margin-top: 2px; }
+.rk-nama small .lencana { font-size: 11px; padding: 0 6px; }
+.rk-jalur { display: flex; border-left: 1px solid var(--garis); min-height: 30px; align-items: center; }
+.rk-hari { padding: 0 1px; }
+.rk-hari b { display: flex; align-items: center; justify-content: center; height: 30px; border-radius: 5px; font-size: 13px; }
+.rk-s1 b, i.rk-s1 { background: #B5D4F4; color: #0C447C; }
+.rk-s2 b, i.rk-s2 { background: #378ADD; color: #fff; }
+.rk-s3 b, i.rk-s3 { background: #185FA5; color: #fff; }
+.rk-angka { font-size: 12px; color: var(--teks-2); text-align: right; line-height: 1.3; }
+.rk-sumbu .rk-jalur { border-left: 0; min-height: 0; }
+.rk-sumbu .rk-jalur span { text-align: right; font-size: 11px; color: var(--teks-2); }
+.rk-tgl { display: flex; height: 26px; border-radius: 5px; overflow: hidden; gap: 2px; }
+.rk-tgl span { display: flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; min-width: 18px; }
+span.rk-isi, i.rk-isi { background: #378ADD; }
+span.rk-kosong, i.rk-kosong { background: #E24B4A; }
+@media (max-width: 520px) { .rk-baris { grid-template-columns: 96px minmax(0, 1fr) 70px; } }
