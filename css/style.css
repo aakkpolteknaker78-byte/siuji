@@ -494,3 +494,31 @@ span.rk-kosong, i.rk-kosong { background: #E24B4A; }
   body.mode-cetak-rekap > *:not(#cetakRekap) { display: none !important; }
   body.mode-cetak-rekap #cetakRekap { display: block !important; }
 }
+
+/* Matriks pembagian pengawas (seret sesi ke nama lain) */
+.rk-mat-wrap { overflow: auto; max-height: 70vh; border: 1px solid var(--garis); border-radius: 10px; }
+.rk-mat { border-collapse: separate; border-spacing: 0; font-size: 12px; width: max-content; min-width: 100%; }
+.rk-mat th, .rk-mat td { border-bottom: 1px solid var(--garis); border-right: 1px solid var(--garis); padding: 3px 6px; vertical-align: top; background: var(--kartu); }
+.rk-mat thead th { position: sticky; top: 0; z-index: 2; font-size: 12px; white-space: nowrap; }
+.rk-mat th.rk-n { position: sticky; left: 0; z-index: 1; min-width: 170px; max-width: 220px; text-align: left; white-space: normal; font-size: 13px; }
+.rk-mat thead th.rk-n { z-index: 3; }
+.rk-mat th.rk-n small { display: block; font-weight: 400; color: var(--teks-2); font-size: 11px; }
+.rk-mat td { min-width: 78px; }
+.rk-mat td.rk-tot { text-align: right; font-weight: 700; min-width: 40px; }
+.rk-mat td.rk-lebih { background: color-mix(in srgb, var(--merah) 14%, var(--kartu)); }
+.rk-mat tr.rk-belum th.rk-n small { color: var(--merah); font-weight: 600; }
+.rk-chip { display: block; width: 100%; margin: 2px 0; padding: 3px 6px; text-align: left; border-radius: 6px; border: 1px solid var(--biru); background: color-mix(in srgb, var(--biru) 16%, var(--kartu)); color: var(--teks); font: inherit; font-size: 12px; cursor: grab; white-space: nowrap; touch-action: manipulation; }
+.rk-chip.pilih { outline: 3px solid var(--kuning); background: color-mix(in srgb, var(--kuning) 30%, var(--kartu)); }
+.rk-mat tr.rk-ok th, .rk-mat tr.rk-ok td { background: color-mix(in srgb, var(--hijau) 22%, var(--kartu)); }
+.rk-mat tr.rk-warn th, .rk-mat tr.rk-warn td { background: color-mix(in srgb, var(--kuning) 30%, var(--kartu)); }
+.rk-mat tr.rk-no th, .rk-mat tr.rk-no td { background: color-mix(in srgb, var(--merah) 25%, var(--kartu)); }
+
+/* Cetak rekap pengawas */
+.cj-tabel thead { display: table-header-group; }
+.cj-tabel.cj-daftar { table-layout: auto; margin-bottom: 4px; }
+.cj-tabel.cj-mat { font-size: 7.5pt; }
+.cj-tabel.cj-mat th.cj-nama { width: 42mm; text-align: left; background: #f2f2f2; }
+.cj-tabel.cj-mat td { text-align: center; padding: 2px 3px; }
+.cj-tabel.cj-mat hr { border: 0; border-top: 1px dotted #666; margin: 2px 0; }
+.cj-tabel th small, .cj-tabel td small { font-weight: 400; font-size: 7.5pt; }
+.cj-tabel.cj-daftar th { text-align: left; background: #f2f2f2; }

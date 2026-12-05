@@ -1,4 +1,4 @@
 {
-  "versi": "2026.12.05-20",
-  "pesan": "Perbaikan: di formulir Daftar, pilihan peran awal kini \"Dosen\" (atau \"Tendik\" bila jenis Tendik). Menu Rekap ujian juga sudah tersedia."
+  "versi": "2026.12.06-21",
+  "pesan": "Baru: di Rekap pengawas ada Matriks pembagian, sesi bisa diseret ke nama lain (Pengelola dan Super Admin), plus unduh Excel dan cetak per orang per hari. Atur pengawas punya kelompok jabatan (Kasubbag, Wadir, Admin Prodi, dst.). Menu Rekap ujian juga tersedia."
 }
