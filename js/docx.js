@@ -11,6 +11,17 @@
     return new Uint8Array(await new Response(s).arrayBuffer());
   }
 
+  /** Titik dua di tepi kiri sel, nilai mulai di tab tetap (TAB_KOP). Baris lanjutan (<w:br/>) ikut lurus dengan nilai karena indentasi gantung = TAB_KOP. */
+  const TAB_KOP = 170;
+  function aturTab(pPrAwal) {
+    let k = pPrAwal.replace(/<w:tabs>[\s\S]*?<\/w:tabs>/, '').replace(/<w:tabs\/>/, '').replace(/<w:ind [^>]*\/>/, '');
+    const tabs = `<w:tabs><w:tab w:val="left" w:pos="${TAB_KOP}"/></w:tabs>`;
+    const ind = `<w:ind w:left="${TAB_KOP}" w:hanging="${TAB_KOP}"/>`;
+    k = /<w:pStyle [^>]*\/>/.test(k) ? k.replace(/(<w:pStyle [^>]*\/>)/, '$1' + tabs) : k.replace(/(<w:pPr>)/, '$1' + tabs);
+    if (/<w:jc /.test(k)) return k.replace(/(<w:jc )/, ind + '$1');
+    return k.replace(/(<w:rPr>|<\/w:pPr>)/, ind + '$1');
+  }
+
   /** Isi satu sel nilai: sel tepat setelah sel berlabel `label`. Beberapa baris dipisah dengan <w:br/>. */
   function isiSel(xml, label, nilai) {
     const i = xml.indexOf(`<w:t>${label}</w:t>`);
@@ -24,9 +35,9 @@
     const p1 = sel.indexOf('</w:p>', p0);
     if (p0 < 0 || p1 < 0) return xml;
     const para = sel.slice(p0, p1);
-    const kepala = para.slice(0, para.indexOf('</w:pPr>') + 8);          // atribut paragraf + pPr dipertahankan
+    const kepala = aturTab(para.slice(0, para.indexOf('</w:pPr>') + 8));      // atribut paragraf dipertahankan; tab & indent diatur di sini
     const baris = String(nilai).split('\n').map(sc).map(t => `<w:t xml:space="preserve">${t}</w:t>`).join('<w:br/>');
-    const baru = `${kepala}<w:r><w:t xml:space="preserve">: </w:t></w:r><w:r>${baris}</w:r>`;
+    const baru = `${kepala}<w:r><w:t>:</w:t></w:r><w:r><w:tab/></w:r><w:r>${baris}</w:r>`;
     const selBaru = sel.slice(0, p0) + baru + sel.slice(p1);
     return xml.slice(0, mulaiSel) + selBaru + xml.slice(akhirSel);
   }
@@ -36,7 +47,8 @@
     x = isiSel(x, 'Mata Kuliah', v.mk);
     x = isiSel(x, 'Prodi', v.prodi);
     x = isiSel(x, 'Dosen', v.dosen);
-    x = isiSel(x, 'Waktu', v.waktu);
+    // Waktu = lama ujian (menit) diisi dosen; jadwal tidak dipakai karena sudah termasuk persiapan dan pergantian kelas.
+    x = isiSel(x, 'Waktu', v.waktu ? v.waktu + ' menit' : ' '.repeat(16) + ' menit');
     x = isiSel(x, 'Hari/', v.hari);
     return x;
   }
