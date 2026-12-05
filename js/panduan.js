@@ -8,13 +8,14 @@ window.SIUJI_PANDUAN = {
       'Di kartu <b>Dok 1</b>: <b>Unduh template</b> (kop terisi otomatis), lengkapi soal, kunci, dan rubrik, lalu <b>Unggah Dok 1</b>. Di kartu <b>Dok 2</b>: <b>Unggah Dok 2</b> (PDF soal saja, tanpa kunci). Kuota lembar tampil di kartu Dok 2.',
       'Unggah dulu, baru klik <b>Ajukan</b> sebelum batas pengajuan. Bila naskah melebihi kuota, isi alasan; naskah menunggu persetujuan Subbag AAKK.',
       'Pantau pita status dan bilah posisi. Bila <b>Perlu Revisi</b>, baca catatan, <b>Unggah versi baru</b>, lalu <b>Ajukan ulang</b>.',
-      'MK diajar beberapa dosen: pemegang naskah adalah dosen yang <b>pertama mengunggah</b>; dosen lain hanya bisa melihat.',
+      'MK tim (lebih dari satu dosen): di kartu <b>Tim pengampu</b> klik <b>Pembuat soal</b> di samping nama, lalu <b>Tetapkan</b>. Hanya pembuat soal yang mengunggah dan mengajukan; yang lain memberi masukan lewat Pesan.',
       '<b>Beranda</b> → tab <b>Saya</b> merangkum MK Anda, yang perlu tindakan, sisa waktu, dan jadwal mengawas bila ada.'] },
     prodi: { nama: 'Sesprodi / Kaprodi', langkah: [
       'Buka menu <b>Verifikasi</b> dan pilih MK di kolom Antrean.',
       '<b>Buka dokumennya dulu</b> (Sesprodi: Dok 1 dan Dok 2; Kaprodi: Dok 1). Tanpa itu tombol Setujui ditolak.',
       'Sesprodi mencentang 6 butir checklist; Kaprodi cukup meninjau.',
       'Klik <b>Setujui</b>, atau tulis catatan lalu <b>Minta revisi</b> agar dosen memperbaiki.',
+      'MK tim tanpa pembuat soal tampil paling atas di <b>Beranda</b> → <b>Status soal</b> (juga diingatkan lewat lonceng dan email pagi); klik <b>Tetapkan</b> untuk menunjuk dosen.',
       '<b>Beranda</b> → tab <b>Mutu verifikasi</b>: keterlambatan, jumlah revisi, dan lama naskah menunggu per prodi.'] },
     adminprodi: { nama: 'Admin Prodi', langkah: [
       'Tunggu MK berstatus <b>Diterima</b> (naskah sudah diterima dari percetakan).',
@@ -25,6 +26,7 @@ window.SIUJI_PANDUAN = {
       'Menu <b>Cocokkan naskah</b>: buka Dok 2, isi eksemplar dan halaman, klik <b>Cocok · siap cetak</b>.',
       'Menu <b>Paket cetak</b>: centang MK, <b>Buat paket cetak</b>, kirim ke percetakan, lalu <b>Tandai dicetak</b>.',
       'Di <b>Mata kuliah</b>, klik <b>Terima naskah dari percetakan</b>. Lalu cetak label di menu <b>Siap amplop</b>.',
+      '<b>Beranda</b> → tab <b>Jadwal</b>: garis waktu per ruang tiap hari; merah = bentrok ruang, kuning = dosen dua ujian. Impor jadwal juga memeriksa bentrok sebelum diterapkan.',
       '<b>Beranda</b> → tab <b>Cetak</b> dan <b>Pengawas</b>: anggaran terhadap plafon, alur cetak, presensi hari ini, dan jumlah mengawas tiap orang.',
       'Super Admin: atur <b>cadangan eksemplar per kelas</b> di <b>Persetujuan &amp; periode</b>; bila Sesprodi/Kaprodi berhalangan, buka MK lalu <b>Ambil alih</b> dengan alasan (tercatat dan pejabat diberi notifikasi).'] },
     pengawas: { nama: 'Pengawas ujian', langkah: [
