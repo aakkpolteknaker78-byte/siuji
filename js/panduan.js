@@ -38,7 +38,7 @@ window.SIUJI_PANDUAN = {
       'Buka menu <b>Pengawas ujian</b>. Tab <b>Jadwal saya</b> berisi sesi mengawas Anda; klik <b>Bersedia</b>, <b>Tidak bersedia</b>, atau <b>Minta ganti hari</b>.',
       'Presensi dibuka 30 menit sebelum sesi: klik <b>Presensi dengan kode di layar</b> (atau ketik kode dari label amplop), ambil foto diri di ruang ujian, lalu <b>Kirim presensi</b>.',
       'Pengelola Pengawas: bagian <b>Simulasi honor &amp; aturan sesi</b> → atur minimal/maksimal sesi per hari → <b>Simpan aturan sesi</b>.',
-      'Lalu tab <b>Kelola jadwal</b> → <b>Atur pengawas</b> (sesi per hari dan beban, opsional) → <b>Buat draf otomatis</b> → atur pengawas → <b>Terbitkan jadwal</b> (bila melebihi plafon: <b>Ajukan persetujuan</b> dulu ke Admin Akademik / Super Admin).',
+      'Lalu tab <b>Kelola jadwal</b> → <b>Atur pengawas</b> (maksimal hari, sesi per hari, dan beban, opsional) → <b>Buat draf otomatis</b> → atur pengawas → <b>Terbitkan jadwal</b> (bila melebihi plafon: <b>Ajukan persetujuan</b> dulu ke Admin Akademik / Super Admin).',
       'Tidak bisa hadir? Klik <b>Tukar / serahkan</b> pada sesi Anda, sampai sesi dimulai.'] },
     keuangan: { nama: 'Keuangan', langkah: [
       'Buka menu <b>Honor &amp; plafon</b>.',

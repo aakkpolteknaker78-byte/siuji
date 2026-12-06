@@ -508,6 +508,7 @@ span.rk-kosong, i.rk-kosong { background: #E24B4A; }
 .rk-mat td.rk-lebih { background: color-mix(in srgb, var(--merah) 14%, var(--kartu)); }
 .rk-mat tr.rk-belum th.rk-n small { color: var(--merah); font-weight: 600; }
 .rk-chip { display: block; width: 100%; margin: 2px 0; padding: 3px 6px; text-align: left; border-radius: 6px; border: 1px solid var(--biru); background: color-mix(in srgb, var(--biru) 16%, var(--kartu)); color: var(--teks); font: inherit; font-size: 12px; cursor: grab; white-space: nowrap; touch-action: manipulation; }
+.rk-chip.pengampu { border-color: var(--kuning, #BA7517); background: color-mix(in srgb, #EF9F27 22%, var(--kartu)); font-weight: 600; }
 .rk-chip.pilih { outline: 3px solid var(--kuning); background: color-mix(in srgb, var(--kuning) 30%, var(--kartu)); }
 .rk-mat tr.rk-ok th, .rk-mat tr.rk-ok td { background: color-mix(in srgb, var(--hijau) 22%, var(--kartu)); }
 .rk-mat tr.rk-warn th, .rk-mat tr.rk-warn td { background: color-mix(in srgb, var(--kuning) 30%, var(--kartu)); }
@@ -522,3 +523,5 @@ span.rk-kosong, i.rk-kosong { background: #E24B4A; }
 .cj-tabel.cj-mat hr { border: 0; border-top: 1px dotted #666; margin: 2px 0; }
 .cj-tabel th small, .cj-tabel td small { font-weight: 400; font-size: 7.5pt; }
 .cj-tabel.cj-daftar th { text-align: left; background: #f2f2f2; }
+
+.pdf-halaman { max-height: 68vh; overflow: auto; border: 1px solid var(--garis); border-radius: 8px; padding: 6px; background: var(--nested); -webkit-overflow-scrolling: touch; }
