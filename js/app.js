@@ -1164,6 +1164,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
       <div class="kisi kisi-2 detail-mk">
         <div class="kisi">
           ${m.catatan ? `<section class="kartu catatan-mk"><h2>Catatan pemeriksa</h2><p>${esc(m.catatan)}</p></section>` : ''}
+          ${kartuKelas(m)}
           ${kartuTim(m)}
           <div class="kisi kisi-dok">${kartuDok1}${kartuDok2}</div>
           ${blokAjukan}
@@ -1183,6 +1184,9 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
         </section>
       </div>`;
     $$('[data-aksi]', el).forEach(b => b.onclick = () => aksiMk(b.dataset.aksi, b.dataset.id));
+    $$('[data-ubah-kelas]', el).forEach(b => b.onclick = () => formDosenKelas(m, b.dataset.ubahKelas));
+    if ($('#bPisah', el)) $('#bPisah', el).onclick = () => formPisahKelas(m);
+    if ($('#bGabung', el)) $('#bGabung', el).onclick = () => gabungKelasMk(m);
     pasangTunjuk(el, m);
     el.insertAdjacentHTML('beforeend', `<div class="kisi kisi-2" style="margin-top:14px">
       <section class="kartu" id="pesanMk"><h2>Pesan</h2><div id="pesanIsi" class="petunjuk">Memuat...</div>
@@ -1530,6 +1534,67 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     if (aksi === 'ganti-pengampu') return formGantiPengampu(m);
   }
 
+  /** Kartu kelas & pengampu per kelas di halaman MK, dengan Pisah kelas / Gabung kembali untuk pengelola. */
+  function kartuKelas(m) {
+    const kl = m.kelas || [], bisaUbah = !!m.bisa_kelola, awal = [ST.BELUM, ST.REVISI].includes(m.status || ST.BELUM);
+    const asal = m.pisah_dari ? S.mk.find(x => x.id_mk === m.pisah_dari) : null;
+    const pisahan = (m.pisahan || []).map(id => S.mk.find(x => x.id_mk === id)).filter(Boolean);
+    if (!bisaUbah && !m.pisah_dari && !pisahan.length) return '';
+    return `<section class="kartu"><h2>Kelas &amp; pengampu</h2>
+      ${m.pisah_dari ? `<p class="pita biru" style="margin:6px 0 10px">Naskah tersendiri hasil pisah kelas dari <a href="#/mk/${esc(m.pisah_dari)}">${esc(asal ? asal.kode + ' · ' + asal.nama : m.pisah_dari)}</a>.</p>` : ''}
+      ${pisahan.length ? `<p class="petunjuk">Kelas yang punya naskah sendiri: ${pisahan.map(x => `<a href="#/mk/${esc(x.id_mk)}">${esc(x.nama)}</a>`).join(', ')}.</p>` : ''}
+      <div class="tabel-wrap"><table><thead><tr><th>Kelas</th><th>Peserta</th><th>Pengampu</th>${bisaUbah ? '<th></th>' : ''}</tr></thead><tbody>
+        ${kl.map(k => `<tr><td>${esc(k.kelas)}</td><td>${esc(k.peserta)}</td><td>${esc(k.dosen || '—')}</td>${bisaUbah ? `<td><button class="btn kecil" type="button" data-ubah-kelas="${esc(k.kelas)}">Ubah</button></td>` : ''}</tr>`).join('') || '<tr><td colspan="4">Jadwal belum diunggah.</td></tr>'}
+      </tbody></table></div>
+      ${bisaUbah ? `<div class="baris-tombol" style="margin-top:10px">
+        ${!m.pisah_dari && kl.length > 1 && awal ? '<button class="btn kecil" type="button" id="bPisah">Pisah kelas…</button>' : ''}
+        ${m.pisah_dari && awal && !m.soal && !m.naskah ? '<button class="btn kecil" type="button" id="bGabung">Gabung kembali</button>' : ''}</div>
+        <p class="petunjuk">Pisah kelas: kelas yang dipilih mendapat naskah, verifikasi, dan cetak sendiri. Hanya sebelum MK diajukan.</p>` : ''}
+    </section>`;
+  }
+  async function formDosenKelas(m, kelas) {
+    let daftar; try { daftar = await kerjakan(() => API.baca('mk.daftarDosen', { prodi: m.prodi })); } catch (x) { return; }
+    const k = (m.kelas || []).find(x => String(x.kelas) === String(kelas)) || {};
+    modal(`Pengampu ${kelas} · ${m.kode}`, `<form class="formulir" id="fDK" novalidate>
+      <label>Dosen pengampu<select name="nama">${daftar.map(d => `<option value="${esc(d.nama)}" ${d.nama.toLowerCase() === String(k.dosen || '').toLowerCase() ? 'selected' : ''}>${esc(d.nama)}${d.prodi ? ' · ' + esc(d.prodi) : ''}</option>`).join('')}</select></label>
+      <p class="petunjuk">Hanya kelas ini yang berubah. Tetap berlaku walau jadwal SIAKAD diunggah ulang.</p>
+      <p class="pesan-error" id="errDK" hidden></p><div class="baris-tombol"><button class="btn utama" type="submit">Simpan</button></div></form>`, (w, tutup) => {
+      w.querySelector('#fDK').onsubmit = async e => {
+        e.preventDefault();
+        try { await kerjakan(() => API.tulis('mk.dosenKelas', { idMk: m.id_mk, kelas, nama: e.target.nama.value })); tutup(); pesan('Pengampu kelas disimpan.'); await segarkan(); render(); }
+        catch (x) { const er = w.querySelector('#errDK'); er.textContent = x.message; er.hidden = false; }
+      };
+    });
+  }
+  async function formPisahKelas(m) {
+    let daftar; try { daftar = await kerjakan(() => API.baca('mk.daftarDosen', { prodi: m.prodi })); } catch (x) { return; }
+    const kl = m.kelas || [];
+    modal(`Pisah kelas · ${m.kode} ${m.nama}`, `<form class="formulir" id="fPisah" novalidate>
+      <p class="petunjuk">Kelas yang dicentang menjadi naskah tersendiri (Dok 1, Dok 2, verifikasi, dan cetak sendiri). Kelas lain tetap di MK ini.</p>
+      <fieldset class="blok-dok"><legend>Kelas yang dipisah</legend>${kl.map(k => `<label class="cek"><input type="checkbox" name="k" value="${esc(k.kelas)}"> ${esc(k.kelas)} · ${esc(k.dosen || '—')}</label>`).join('')}</fieldset>
+      <label>Pembuat soal kelas yang dipisah<select name="pembuat"><option value="">Pilih dosen</option>${daftar.map(d => `<option value="${esc(d.nama)}">${esc(d.nama)}${d.prodi ? ' · ' + esc(d.prodi) : ''}</option>`).join('')}</select></label>
+      <p class="pesan-error" id="errPisah" hidden></p><div class="baris-tombol"><button class="btn utama" type="submit">Pisahkan</button></div></form>`, (w, tutup) => {
+      const f = w.querySelector('#fPisah'), er = w.querySelector('#errPisah');
+      f.querySelectorAll('[name=k]').forEach(cb => cb.onchange = () => {   // usulkan pembuat = dosen kelas yang dicentang pertama
+        const k = kl.find(x => x.kelas === cb.value); if (cb.checked && k && k.dosen && !f.pembuat.value) { const o = [...f.pembuat.options].find(o => o.value.toLowerCase() === k.dosen.toLowerCase()); if (o) f.pembuat.value = o.value; }
+      });
+      f.onsubmit = async e => {
+        e.preventDefault(); er.hidden = true;
+        const kelas = [...f.querySelectorAll('[name=k]:checked')].map(x => x.value);
+        if (!kelas.length) { er.textContent = 'Centang minimal satu kelas.'; er.hidden = false; return; }
+        if (kelas.length >= kl.length) { er.textContent = 'Sisakan minimal satu kelas di MK ini.'; er.hidden = false; return; }
+        if (!f.pembuat.value) { er.textContent = 'Pilih pembuat soal.'; er.hidden = false; return; }
+        try { const r = await kerjakan(() => API.tulis('mk.pisahKelas', { idMk: m.id_mk, kelas, pembuat: f.pembuat.value })); tutup(); pesan('Kelas dipisah. Naskahnya sekarang tersendiri.'); await segarkan(); location.hash = '#/mk/' + r.id_mk; render(); }
+        catch (x) { er.textContent = x.message; er.hidden = false; }
+      };
+    });
+  }
+  async function gabungKelasMk(m) {
+    if (!confirm(`Gabungkan ${m.nama} kembali ke MK asal? Kelas ini kembali memakai satu naskah bersama.`)) return;
+    try { const r = await kerjakan(() => API.tulis('mk.gabungKelas', { idMk: m.id_mk })); pesan('Kelas digabung kembali.'); await segarkan(); location.hash = '#/mk/' + r.id_mk; render(); }
+    catch (x) { /* pesan sudah tampil */ }
+  }
+
   /** Admin Akademik, Sesprodi, atau Admin Prodi mengganti pengampu MK. */
   async function formGantiPengampu(m) {
     let daftar;
@@ -1543,8 +1608,8 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
         <p class="petunjuk">Pengampu utama sekarang: <b>${esc(m.dosen || 'belum ditetapkan')}</b>${m.pengaju ? `. Pembuat soal: <b>${esc(m.pengaju)}</b>` : ''}.</p>
         ${daftarKelas ? `<div class="petunjuk">Dosen per kelas:<ul style="margin:4px 0 0 18px">${daftarKelas}</ul></div>` : ''}
         <label>Pengampu baru<select name="nama" required>${pilihan}</select></label>
-        <label class="baris-tombol" style="font-weight:600;align-items:flex-start"><input type="checkbox" name="satu" ${diKelas.length > 1 ? 'checked' : ''}>
-          <span>Jadikan satu-satunya pengampu di semua kelas. Dosen lain tidak lagi melihat MK ini dan tidak bisa mengunggah.</span></label>
+        <label class="baris-tombol" style="font-weight:600;align-items:flex-start"><input type="checkbox" name="satu">
+          <span>Jadikan satu-satunya pengampu di semua kelas. <b>Nama dosen di semua kelas ditimpa</b>; dosen lain tidak lagi melihat MK ini. Untuk tim teaching dengan dosen berbeda per kelas, pakai <b>Kelas &amp; pengampu</b> atau <b>Pisah kelas</b> di halaman MK.</span></label>
         <p class="petunjuk" id="infoPengampu"></p>
         <p class="pesan-error" id="errPengampu" hidden></p>
         <div class="baris-tombol"><button class="btn utama" type="submit">Simpan pengampu</button></div>

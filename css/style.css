@@ -534,3 +534,4 @@ span.rk-kosong, i.rk-kosong { background: #E24B4A; }
 .rk-lipat > summary::after { content: '▾'; margin-left: auto; font-size: 20px; color: var(--teks-2); transition: transform .15s; transform: rotate(-90deg); }
 .rk-lipat[open] > summary::after { transform: none; }
 .rk-lipat[open] > summary { margin-bottom: 8px; }
+.pita.biru { background: var(--biru); }
