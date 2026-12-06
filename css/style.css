@@ -535,3 +535,7 @@ span.rk-kosong, i.rk-kosong { background: #E24B4A; }
 .rk-lipat[open] > summary::after { transform: none; }
 .rk-lipat[open] > summary { margin-bottom: 8px; }
 .pita.biru { background: var(--biru); }
+
+.penjelasan { margin-top: 10px; border-top: 1px solid var(--garis); padding-top: 8px; font-size: 14px; }
+.penjelasan > summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+.penjelasan p, .penjelasan ul { margin: 6px 0; }

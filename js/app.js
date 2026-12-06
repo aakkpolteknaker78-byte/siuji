@@ -1164,8 +1164,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
       <div class="kisi kisi-2 detail-mk">
         <div class="kisi">
           ${m.catatan ? `<section class="kartu catatan-mk"><h2>Catatan pemeriksa</h2><p>${esc(m.catatan)}</p></section>` : ''}
-          ${kartuKelas(m)}
-          ${kartuTim(m)}
+          ${m.famili ? kartuPembagian(m) : kartuKelas(m) + kartuTim(m)}
           <div class="kisi kisi-dok">${kartuDok1}${kartuDok2}</div>
           ${blokAjukan}
           ${lain.length ? `<section class="kartu"><h2>Tindakan lain</h2><div class="aksi">${lain.join('')}</div></section>` : ''}
@@ -1186,6 +1185,9 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     $$('[data-aksi]', el).forEach(b => b.onclick = () => aksiMk(b.dataset.aksi, b.dataset.id));
     $$('[data-ubah-kelas]', el).forEach(b => b.onclick = () => formDosenKelas(m, b.dataset.ubahKelas));
     if ($('#bPisah', el)) $('#bPisah', el).onclick = () => formPisahKelas(m);
+    if ($('#bKlaim', el)) $('#bKlaim', el).onclick = () => formKlaim(m, false);
+    if ($('#bKlaimAtas', el)) $('#bKlaimAtas', el).onclick = () => formKlaim(m, true);
+    $$('[data-lepas]', el).forEach(b => b.onclick = () => lepasKelasMk(m, b.dataset.lepas));
     if ($('#bGabung', el)) $('#bGabung', el).onclick = () => gabungKelasMk(m);
     pasangTunjuk(el, m);
     el.insertAdjacentHTML('beforeend', `<div class="kisi kisi-2" style="margin-top:14px">
@@ -1532,6 +1534,77 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     if (aksi === 'terima') return terimaSatu(m);
     if (aksi === 'amplop') return formAmplop(m);
     if (aksi === 'ganti-pengampu') return formGantiPengampu(m);
+  }
+
+  const PENJELASAN_KLAIM = `<details class="penjelasan"><summary>Cara membagi pembuat soal</summary>
+      <p><b>Membuat soal sendiri</b> (hanya kelas yang Anda ampu): klik <b>Saya buat soal</b>, centang <b>kelas Anda saja</b>, lalu Simpan. Kelas itu menjadi naskah sendiri. Unggah Dok 1 dan Dok 2, lalu ajukan seperti biasa. Kelas lain tidak terpengaruh.</p>
+      <p><b>Satu soal bersama</b> (gabung): sepakati dulu siapa pembuat soalnya. Hanya <b>satu dosen</b> yang klik <b>Saya buat soal</b> dan mencentang <b>semua kelas yang digabung</b>. Dosen lain tidak perlu mengunggah; mereka mendapat notifikasi dan tetap bisa melihat naskahnya.</p>
+      <ul><li>Kelas yang sudah dipilih dosen lain tertulis <i>dipilih …</i> dan tidak bisa dicentang lagi.</li>
+      <li>Kelas Anda diambil tanpa kesepakatan? Klik <b>Lepas</b> pada kelas itu, lalu centang sendiri.</li>
+      <li>Salah centang bisa dilepas selama Dok 1 dan Dok 2 belum diunggah.</li>
+      <li>Sesprodi atau Admin Prodi bisa mencentang atas nama dosen. Kelas yang belum dipilih diingatkan setiap hari sampai batas pengajuan.</li></ul></details>`;
+  /** Kartu "Pembagian pembuat soal" untuk MK tim teaching (MK asal + hasil pisahnya). */
+  function kartuPembagian(m) {
+    const f = m.famili, nm = x => String(x || '').toLowerCase().replace(/[.,]/g, ' ').replace(/\s+/g, ' ').trim();
+    const saya = nm(S.user.namaDosen), kelola = f.bisa_atur;
+    const bebas = f.kelas.filter(k => !k.pembuat).length;
+    const baris = f.kelas.map(k => {
+      const ini = k.id_mk === m.id_mk, punyaSaya = !!k.pembuat && nm(k.pembuat) === saya, pengampuSaya = String(k.dosen).split(';').some(n => nm(n) === saya);
+      const bisaLepas = k.pembuat && !k.kunci && (kelola || punyaSaya || pengampuSaya);
+      const pembuat = k.pembuat ? `${esc(k.pembuat)}${punyaSaya ? ' <small class="petunjuk">(Anda)</small>' : ''}` : '<span class="lencana kuning">Belum dipilih</span>';
+      const naskah = k.pembuat ? (ini ? '<small class="petunjuk">naskah ini</small>' : `<a href="#/mk/${esc(k.id_mk)}"><small>buka naskah</small></a>`) : '';
+      return `<tr${ini ? ' style="background:var(--nested)"' : ''}><td><b>${esc(k.kelas)}</b><br><small class="petunjuk">${k.peserta} mhs</small></td><td>${esc(k.dosen || '—')}</td><td>${pembuat}<br>${naskah}</td>
+        <td>${bisaLepas ? `<button class="btn kecil" type="button" data-lepas="${esc(k.kelas)}">Lepas</button>` : k.kunci && k.pembuat ? '<small class="petunjuk">terkunci</small>' : ''}${kelola && ini ? ` <button class="btn kecil" type="button" data-ubah-kelas="${esc(k.kelas)}">Ubah pengampu</button>` : ''}</td></tr>`;
+    }).join('');
+    return `<section class="kartu"><h2>Pembagian pembuat soal</h2>
+      <p class="petunjuk">MK tim teaching. Setiap dosen mencentang kelas yang ia buatkan soalnya. Kelas yang dicentang oleh dosen yang sama menjadi satu naskah.${bebas ? ` <b>${bebas} kelas belum dipilih.</b>` : ''}</p>
+      <div class="tabel-wrap"><table><thead><tr><th>Kelas</th><th>Pengampu</th><th>Pembuat soal</th><th></th></tr></thead><tbody>${baris}</tbody></table></div>
+      <div class="baris-tombol" style="margin-top:10px">
+        ${f.saya_tim ? `<button class="btn utama kecil" type="button" id="bKlaim">Saya buat soal</button>` : ''}
+        ${kelola ? `<button class="btn kecil" type="button" id="bKlaimAtas">Centang atas nama dosen</button>` : ''}</div>
+      ${PENJELASAN_KLAIM}
+    </section>`;
+  }
+  async function formKlaim(m, atasNama) {
+    const f = m.famili, nm = x => String(x || '').toLowerCase().replace(/[.,]/g, ' ').replace(/\s+/g, ' ').trim();
+    let daftar = [];
+    if (atasNama) { try { daftar = await kerjakan(() => API.baca('mk.daftarDosen', { prodi: m.prodi })); } catch (x) { return; } }
+    const tim = f.tim.map(n => (daftar.find(d => nm(d.nama) === nm(n)) || { nama: n }).nama);
+    const opsiDosen = [...new Set(tim.concat(daftar.map(d => d.nama)))];
+    const untuk = () => atasNama ? (w0 && w0.querySelector('[name=dosen]').value) : S.user.namaDosen;
+    let w0 = null;
+    const isi = () => f.kelas.map(k => {
+      const milikLain = k.pembuat && nm(k.pembuat) !== nm(untuk());
+      const milikIni = k.pembuat && nm(k.pembuat) === nm(untuk());
+      const pengampuIni = String(k.dosen).split(';').some(n => nm(n) === nm(untuk()));
+      return `<label class="cek"${milikLain ? ' style="opacity:.55"' : ''}><input type="checkbox" name="k" value="${esc(k.kelas)}" ${milikIni ? 'checked disabled' : milikLain || k.kunci ? 'disabled' : pengampuIni ? 'checked' : ''}>
+        ${esc(k.kelas)} · pengampu ${esc(k.dosen || '—')}${milikLain ? ` <span class="lencana abu">dipilih ${esc(k.pembuat)}</span>` : milikIni ? ' <span class="lencana hijau">sudah Anda pilih</span>' : !pengampuIni ? ' <small class="petunjuk">(centang bila sepakat gabung)</small>' : ''}</label>`;
+    }).join('');
+    modal(`${atasNama ? 'Centang atas nama dosen' : 'Saya buat soal'} · ${m.kode}`, `<form class="formulir" id="fKlaim" novalidate>
+      ${atasNama ? `<label>Dosen pembuat soal<select name="dosen">${opsiDosen.map(n => `<option>${esc(n)}</option>`).join('')}</select></label>` : ''}
+      <fieldset class="blok-dok"><legend>Kelas yang ${atasNama ? 'ia' : 'Anda'} buatkan soalnya</legend><div id="dafKlaim">${isi()}</div></fieldset>
+      <p class="petunjuk"><b>Buat sendiri:</b> centang kelas ${atasNama ? 'yang ia ampu' : 'Anda'} saja. <b>Satu soal bersama:</b> centang semua kelas yang sudah disepakati digabung. Kelas yang dicentang menjadi satu naskah${atasNama ? '' : ' milik Anda'}; pengampu kelas lain mendapat notifikasi.</p>
+      <p class="pesan-error" id="errKlaim" hidden></p><div class="baris-tombol"><button class="btn utama" type="submit">Simpan</button></div></form>`, (w, tutup) => {
+      w0 = w;
+      const sel = w.querySelector('[name=dosen]');
+      if (sel) { const pertama = f.kelas.find(k => !k.pembuat); if (pertama) { const n = String(pertama.dosen).split(';')[0].trim(); const o = [...sel.options].find(o => nm(o.value) === nm(n)); if (o) sel.value = o.value; } sel.onchange = () => { w.querySelector('#dafKlaim').innerHTML = isi(); }; w.querySelector('#dafKlaim').innerHTML = isi(); }
+      w.querySelector('#fKlaim').onsubmit = async e => {
+        e.preventDefault();
+        const er = w.querySelector('#errKlaim'); er.hidden = true;
+        const kelas = [...w.querySelectorAll('[name=k]:checked:not(:disabled)')].map(x => x.value);
+        if (!kelas.length) { er.textContent = 'Centang minimal satu kelas yang belum dipilih.'; er.hidden = false; return; }
+        try {
+          const r = await kerjakan(() => API.tulis('mk.klaimKelas', { idMk: m.id_mk, kelas, atasNama: atasNama ? sel.value : '' }));
+          tutup(); pesan('Tersimpan. Kelas yang dicentang sekarang satu naskah.'); await segarkan();
+          if (r && r.id_mk && r.id_mk !== m.id_mk) location.hash = '#/mk/' + r.id_mk; render();
+        } catch (x) { er.textContent = x.message; er.hidden = false; }
+      };
+    });
+  }
+  async function lepasKelasMk(m, kelas) {
+    if (!confirm(`Lepas ${kelas} dari pembuat soalnya? Kelas ini menjadi belum dipilih dan bisa dicentang dosen lain.`)) return;
+    try { await kerjakan(() => API.tulis('mk.lepasKelas', { idMk: m.id_mk, kelas: [kelas] })); pesan(`${kelas} dilepas.`); await segarkan(); render(); }
+    catch (x) { /* pesan sudah tampil */ }
   }
 
   /** Kartu kelas & pengampu per kelas di halaman MK, dengan Pisah kelas / Gabung kembali untuk pengelola. */
