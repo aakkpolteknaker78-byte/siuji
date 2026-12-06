@@ -1460,7 +1460,11 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
   function isianTemplate(m) {
     const kl = (m.kelas || []).filter(k => k.tgl).slice().sort((x, y) => (x.tgl + x.jam).localeCompare(y.tgl + y.jam));
     const waktu = '', hari = kl.length ? tglPanjang(kl[0].tgl) : '';   // Waktu (lama ujian) diisi dosen; jam di jadwal hanya slot ruang
-    return { mk: `${m.nama} (${m.kode})`, prodi: m.prodi || '', dosen: m.pengaju || (m.saya_dosen && S.user.nama ? S.user.nama : (m.dosen || '')), waktu, hari };
+    // MK tim teaching / hasil pisah kelas: cantumkan kelas, mis. "Pengantar K3 (PT102) · Kelas A, C"
+    const namaAsal = m.pisah_dari ? String(m.nama).replace(/\s*\([^)]*\)\s*$/, '') : m.nama;
+    const kls = (m.kelas || []).map(k => String(k.kelas).replace(/^kelas\s*/i, '').replace(String(m.kode) + '-', '').trim()).filter(Boolean);
+    const labelKls = (m.famili || m.pisah_dari) && kls.length ? ` · Kelas ${kls.join(', ')}` : '';
+    return { mk: `${namaAsal} (${m.kode})${labelKls}`, prodi: m.prodi || '', dosen: m.pengaju || (m.saya_dosen && S.user.nama ? S.user.nama : (m.dosen || '')), waktu, hari };
   }
   async function unduhTemplate(m) {
     const simpan = (blob, nama) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nama; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
