@@ -3094,13 +3094,18 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
         box.innerHTML = `<ul class="daftar-tunggu">${d.map(r => `<li>
           <div><b>${esc(r.nama)}</b> <span class="lencana">${esc(r.jenis)}</span><br>
           <small>${esc(r.email)} · ${esc(r.peran || r.jenis)}${r.prodi ? ' ' + esc(r.prodi) : ''} · ${waktuIndo(r.waktu)}</small></div>
+          <label style="display:block;margin:6px 0">Hubungkan ke ${r.jenis === 'Tendik' ? 'tendik' : 'dosen'}
+            <select data-hub="${esc(r.id)}" style="max-width:100%"><option value="__baru__"${r.saran ? '' : ' selected'}>Orang baru (buat baris baru)</option>${(r.calon || []).map(x => `<option value="${esc(x.nama)}"${x.nama === r.saran ? ' selected' : ''}>${esc(x.nama)}${x.punya_email ? ' (sudah punya email lain)' : ''}</option>`).join('')}</select>
+            <small class="petunjuk">${r.saran ? `Paling mirip: <b>${esc(r.saran)}</b>. Pastikan benar supaya MK dan jadwalnya terlihat.` : 'Tidak ada nama yang mirip. Pilih nama yang benar bila ada, atau biarkan "Orang baru".'}</small></label>
           <div class="baris-tombol"><button class="btn utama kecil" type="button" data-setujui="${esc(r.id)}">Setujui</button>
           <button class="btn bahaya kecil" type="button" data-tolak="${esc(r.id)}">Tolak</button></div></li>`).join('')}</ul>`;
         const putuskan = async (id, aksi) => {
           let catatan = '';
           if (aksi === 'tolak') { catatan = prompt('Alasan menolak (boleh kosong):', '') ; if (catatan === null) return; }
           try {
-            await kerjakan(() => API.tulis('pendaftaran.putuskan', { id, aksi, catatan }));
+            const hub = (box.querySelector(`[data-hub="${CSS.escape(id)}"]`) || {}).value || '';
+            if (aksi !== 'tolak' && hub !== '__baru__') { const opt = box.querySelector(`[data-hub="${CSS.escape(id)}"] option:checked`); if (opt && /sudah punya email lain/.test(opt.textContent) && !confirm(`${hub} sudah punya email lain. Ganti dengan email pendaftar ini?`)) return; }
+            await kerjakan(() => API.tulis('pendaftaran.putuskan', { id, aksi, catatan, hubungkan: aksi === 'tolak' ? '' : hub }));
             pesan(aksi === 'tolak' ? 'Pendaftaran ditolak.' : 'Pendaftaran disetujui. Pengguna sudah bisa masuk.');
             muatDaftar(); muatPengguna();
           } catch (x) { /* pesan sudah tampil */ }
