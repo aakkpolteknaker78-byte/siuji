@@ -525,3 +525,12 @@ span.rk-kosong, i.rk-kosong { background: #E24B4A; }
 .cj-tabel.cj-daftar th { text-align: left; background: #f2f2f2; }
 
 .pdf-halaman { max-height: 68vh; overflow: auto; border: 1px solid var(--garis); border-radius: 8px; padding: 6px; background: var(--nested); -webkit-overflow-scrolling: touch; }
+
+.rk-lipat { margin-bottom: 14px; }
+.rk-lipat > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; cursor: pointer; list-style: none; min-height: 44px; }
+.rk-lipat > summary::-webkit-details-marker { display: none; }
+.rk-lipat > summary h2 { margin: 0; flex: 0 1 auto; }
+.rk-lipat > summary .rk-ring { color: var(--teks-2); font-size: 14px; }
+.rk-lipat > summary::after { content: '▾'; margin-left: auto; font-size: 20px; color: var(--teks-2); transition: transform .15s; transform: rotate(-90deg); }
+.rk-lipat[open] > summary::after { transform: none; }
+.rk-lipat[open] > summary { margin-bottom: 8px; }

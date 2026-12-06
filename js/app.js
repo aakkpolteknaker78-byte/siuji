@@ -2105,11 +2105,12 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
   function gambarRekap(el, d) {
     const r = d.ringkas, saring = S.rk = S.rk || { jenis: 'semua', cari: '', kel: '' };
     const model = rkModel(d), keyScroll = window.scrollY;
+    const bk = S.rkBuka = S.rkBuka || { beban: false, tanggal: false, matriks: true, daftar: false };   // bagian yang terbuka; awalnya hanya Matriks pembagian
     if (!d.orang.length && !d.tanggal.length) { el.innerHTML = '<div class="kartu">Belum ada jadwal ujian atau draf pengawas.</div>'; return; }
     const statusTeks = { Terbit: 'Terbit', Draf: 'Draf (belum terbit)', Diajukan: 'Menunggu persetujuan', Disetujui: 'Disetujui, belum terbit', Ditolak: 'Ditolak', 'Belum ada': 'Belum ada draf' }[d.status] || d.status;
     el.innerHTML = `
       <div class="baris-tombol" style="justify-content:space-between;margin-bottom:10px">
-        <span class="petunjuk">Status jadwal: <b>${esc(statusTeks)}</b> · rata-rata ${String(d.rata).replace('.', ',')} sesi per orang · diperbarui setiap ada perubahan</span>
+        <span class="petunjuk">Status jadwal: <b>${esc(statusTeks)}</b> · ketuk judul bagian untuk membuka atau menutup · rata-rata ${String(d.rata).replace('.', ',')} sesi per orang · diperbarui setiap ada perubahan</span>
         <span class="baris-tombol"><button class="btn" type="button" id="unduhRekap">Unduh Excel</button><button class="btn" type="button" id="cetakDaftar">Cetak daftar</button><button class="btn" type="button" id="cetakMatriks">Cetak matriks</button></span>
       </div>
       <div class="kisi kisi-4" style="margin-bottom:14px">
@@ -2118,8 +2119,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
         <div class="kartu stat"><span class="ket">Ruang kosong</span><span class="angka" style="color:${r.kosong ? 'var(--merah)' : 'inherit'}">${r.kosong}</span></div>
         <div class="kartu stat"><span class="ket">Belum konfirmasi</span><span class="angka" style="color:${r.belum_konfirmasi ? 'var(--kuning)' : 'inherit'}">${r.belum_konfirmasi}</span></div>
       </div>
-      <section class="kartu" style="margin-bottom:14px">
-        <h2>Beban per orang</h2>
+      <details class="kartu rk-lipat" data-lp="beban"${bk.beban ? ' open' : ''}><summary><h2>Beban per orang</h2><span class="rk-ring">${r.pengawas} pengawas</span>${r.tinggi ? `<span class="lencana kuning">${r.tinggi} beban tinggi</span>` : ''}${r.rendah ? `<span class="lencana biru">${r.rendah} beban rendah</span>` : ''}</summary>
         <div class="baris-tombol" style="margin:6px 0 10px">
           ${[['semua', 'Semua'], ['Dosen', 'Dosen'], ['Tendik', 'Tendik']].map(([k, t]) => `<button class="btn kecil${saring.jenis === k ? ' utama' : ''}" type="button" data-jenis="${k}">${t}</button>`).join('')}
           <select id="kelRekap" aria-label="Kelompok" style="min-height:36px;border-radius:8px;border:1px solid var(--garis);background:var(--kartu);padding:4px 8px"><option value="">Kelompok: semua</option>${model.kelompok.map(([k, t]) => `<option value="${esc(k)}"${saring.kel === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>
@@ -2129,20 +2129,20 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
           <span class="lencana kuning">Beban tinggi</span><span class="lencana biru">Beban rendah</span></div>
         <div id="rkEkstrem" class="kisi kisi-2" style="margin:10px 0"></div>
         <div id="rkBatang"></div>
-      </section>
-      <section class="kartu" style="margin-bottom:14px">
-        <h2>Per tanggal</h2>
+      </details>
+      <details class="kartu rk-lipat" data-lp="tanggal"${bk.tanggal ? ' open' : ''}><summary><h2>Per tanggal</h2><span class="rk-ring">${r.sesi_terisi} / ${r.sesi_total} ruang terisi</span>${r.kosong ? `<span class="lencana merah">${r.kosong} ruang kosong</span>` : ''}</summary>
         <div class="rk-legenda"><span><i class="rk-isi"></i>Ruang terisi</span><span><i class="rk-kosong"></i>Ruang kosong</span></div>
         ${(() => { const mx = Math.max(1, ...d.tanggal.map(t => t.total)); return d.tanggal.map(t => `<div class="rk-baris">
           <div class="rk-nama">${tglIndo(t.tgl)}</div>
           <div class="rk-jalur"><div class="rk-tgl" style="width:${t.total / mx * 100}%"><span class="rk-isi" style="flex:${t.terisi}">${t.terisi || ''}</span>${t.kosong ? `<span class="rk-kosong" style="flex:${t.kosong}">${t.kosong}</span>` : ''}</div></div>
           <div class="rk-angka">${t.terisi}/${t.total} ruang<br>${t.pengawas} pengawas</div></div>`).join(''); })()}
-      </section>
-      <section class="kartu" style="margin-bottom:14px"><h2>Matriks pembagian</h2>
+      </details>
+      <details class="kartu rk-lipat" data-lp="matriks"${bk.matriks ? ' open' : ''}><summary><h2>Matriks pembagian</h2><span class="rk-ring">${model.orang.length} nama</span>${model.orang.filter(o => !o.jml).length ? `<span class="lencana merah">${model.orang.filter(o => !o.jml).length} belum dijadwalkan</span>` : ''}</summary>
         <p class="petunjuk" id="rkMatInfo"></p>
         <div id="rkUndo"></div>
-        <div id="rkMatriks"></div></section>
-      <section class="kartu"><h2>Jadwal per orang</h2><div id="rkDaftar"></div></section>`;
+        <div id="rkMatriks"></div></details>
+      <details class="kartu rk-lipat" data-lp="daftar"${bk.daftar ? ' open' : ''}><summary><h2>Jadwal per orang</h2><span class="rk-ring">${d.orang.length} orang</span>${r.belum_konfirmasi ? `<span class="lencana kuning">${r.belum_konfirmasi} belum konfirmasi</span>` : ''}</summary><div id="rkDaftar"></div></details>`;
+    $$('details[data-lp]', el).forEach(x => x.addEventListener('toggle', () => { S.rkBuka[x.dataset.lp] = x.open; }));
     const gambar = () => {
       const q = saring.cari.toLowerCase();
       const kelOk = n => !saring.kel || (model.peta[n] && model.peta[n].kelompok.includes(saring.kel));
@@ -2195,10 +2195,10 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     const tampil = model.orang.filter(o => (saring.jenis === 'semua' || o.jenis === saring.jenis) && (!q || o.nama.toLowerCase().includes(q)) && (!saring.kel || o.kelompok.includes(saring.kel)));
     const belum = tampil.filter(o => !o.jml).length;
     $('#rkMatInfo', el).innerHTML = bisa
-      ? `Seret sesi (kotak biru) ke baris nama lain, atau ketuk sesi lalu ketuk nama tujuan. ★ oranye = pengawas adalah pengampu MK itu. Hijau = aman, kuning = melebihi sesi per hari atau maksimal hari, merah = bentrok jam. ${tampil.length} nama${belum ? `, <b>${belum} belum dijadwalkan</b> (baris bertanda merah)` : ''}.`
+      ? `Seret sesi (kotak biru) ke baris nama lain untuk memindahkan, atau ke sesi lain untuk menukar. Atau ketuk sesi lalu ketuk nama tujuan (pindah) atau sesi lain (tukar). ★ oranye = pengawas adalah pengampu MK itu. Hijau = aman, kuning = melebihi sesi per hari atau maksimal hari, merah = bentrok jam. ${tampil.length} nama${belum ? `, <b>${belum} belum dijadwalkan</b> (baris bertanda merah)` : ''}.`
       : `★ oranye = pengawas adalah pengampu MK itu. ${tampil.length} nama${belum ? `, <b>${belum} belum dijadwalkan</b>` : ''}. Memindahkan sesi hanya bisa dilakukan Pengelola Pengawas dan Super Admin.`;
     const u = S.rkUndo;
-    $('#rkUndo', el).innerHTML = u ? `<div class="pita kuning" style="margin-bottom:10px"><span>Dipindah: ${esc(u.teks)} · ${esc(u.dari || '(kosong)')} → ${esc(u.ke)}</span><span><button class="btn kecil" type="button" id="rkUrung">Urungkan</button> <button class="btn kecil" type="button" id="rkTutupUndo">Tutup</button></span></div>` : '';
+    $('#rkUndo', el).innerHTML = u ? `<div class="pita kuning" style="margin-bottom:10px"><span>${u.tukar ? `Ditukar: ${esc(u.teks)} · ${esc(u.ket)}` : `Dipindah: ${esc(u.teks)} · ${esc(u.dari || '(kosong)')} → ${esc(u.ke)}`}</span><span><button class="btn kecil" type="button" id="rkUrung">Urungkan</button> <button class="btn kecil" type="button" id="rkTutupUndo">Tutup</button></span></div>` : '';
     if (!tampil.length) { box.innerHTML = '<p class="petunjuk">Tidak ada yang cocok.</p>'; return; }
     const cap = o => o.sesi_tetap || 3;
     const sel = S.rkPilih || '';
@@ -2225,9 +2225,23 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
         pesan(r.peringatan && r.peringatan.length ? 'Dipindahkan. Perhatian: ' + r.peringatan[0] : 'Sesi dipindahkan.');
       } catch (x) { /* pesan sudah tampil */ }
     };
+    const tukar = async (slotA, slotB, undo) => {
+      const a = model.slot[slotA], b = model.slot[slotB]; if (!a || !b || slotA === slotB) return;
+      if (!a.pengawas || !b.pengawas) return pesan('Menukar hanya untuk dua sesi yang sudah ada pengawasnya.', true);
+      if (a.pengawas === b.pengawas) return pesan('Kedua sesi sudah milik orang yang sama.', true);
+      const y = scrollMat(box), tahan = window.scrollY, nA = a.pengawas, nB = b.pengawas;
+      try {
+        const r = await kerjakan(() => API.tulis('pengawas.tukar', { slotA, slotB, paksa: true }));
+        S.rkUndo = undo ? null : { tukar: [slotA, slotB], teks: `${nA} ⇄ ${nB}`, ket: `${rkPendek(a.tgl)} ${a.mulai} ${a.ruang} ⇄ ${rkPendek(b.tgl)} ${b.mulai} ${b.ruang}` }; S.rkPilih = '';
+        const d2 = await API.baca('pengawas.rekap', {});
+        gambarRekap(el, d2); scrollMat($('#rkMatriks', el), y); window.scrollTo(0, tahan);
+        pesan(r.peringatan && r.peringatan.length ? 'Ditukar. Perhatian: ' + r.peringatan[0] : (undo ? 'Penukaran dibatalkan.' : 'Dua sesi ditukar.'));
+      } catch (x) { /* pesan sudah tampil */ }
+    };
     const scrollMat = (b, y) => { const w = b && b.querySelector('.rk-mat-wrap'); if (!w) return null; if (y) { w.scrollLeft = y.x; w.scrollTop = y.y; return y; } return { x: w.scrollLeft, y: w.scrollTop }; };
     if ($('#rkUrung', el)) $('#rkUrung', el).onclick = async () => {
       const un = S.rkUndo; S.rkUndo = null;
+      if (un.tukar) return tukar(un.tukar[0], un.tukar[1], true);
       const y = scrollMat(box);
       try { await kerjakan(() => API.tulis('pengawas.pindah', { slotId: un.slotId, nama: un.dari, paksa: true })); const d2 = await API.baca('pengawas.rekap', {}); gambarRekap(el, d2); scrollMat($('#rkMatriks', el), y); pesan('Dibatalkan, sesi kembali ke ' + (un.dari || '(kosong)') + '.'); } catch (x) { /* pesan tampil */ }
     };
@@ -2236,11 +2250,12 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     const tandai = (tr, slotId) => { tr.classList.remove('rk-ok', 'rk-warn', 'rk-no'); if (!tr || !slotId) return; const c = cek(slotId, tampil[+tr.dataset.p]); tr.classList.add(c.bentrok ? 'rk-no' : c.lebih ? 'rk-warn' : 'rk-ok'); };
     let seret = '';
     box.ondragstart = e => { const c = e.target.closest && e.target.closest('.rk-chip'); if (!c) return; seret = c.dataset.slot; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', seret); } catch (x) { /* abaikan */ } };
-    box.ondragover = e => { const tr = e.target.closest && e.target.closest('tr[data-p]'); if (!tr || !seret) return; e.preventDefault(); $$('.rk-ok,.rk-warn,.rk-no', box).forEach(x => { if (x !== tr) x.classList.remove('rk-ok', 'rk-warn', 'rk-no'); }); tandai(tr, seret); };
-    box.ondrop = e => { const tr = e.target.closest && e.target.closest('tr[data-p]'); if (!tr || !seret) return; e.preventDefault(); const id = seret; seret = ''; $$('.rk-ok,.rk-warn,.rk-no', box).forEach(x => x.classList.remove('rk-ok', 'rk-warn', 'rk-no')); const o = tampil[+tr.dataset.p]; if (cek(id, o).bentrok) return pesan(`${o.nama} sudah punya sesi yang bentrok jamnya.`, true); pindah(id, o.nama); };
+    box.ondragover = e => { const tr = e.target.closest && e.target.closest('tr[data-p]'); if (!tr || !seret) return; e.preventDefault(); if (e.target.closest('.rk-chip')) { $$('.rk-ok,.rk-warn,.rk-no', box).forEach(x => x.classList.remove('rk-ok', 'rk-warn', 'rk-no')); return; } $$('.rk-ok,.rk-warn,.rk-no', box).forEach(x => { if (x !== tr) x.classList.remove('rk-ok', 'rk-warn', 'rk-no'); }); tandai(tr, seret); };
+    box.ondrop = e => { const tr = e.target.closest && e.target.closest('tr[data-p]'); if (!tr || !seret) return; e.preventDefault(); const id = seret; seret = ''; const tc = e.target.closest('.rk-chip'); if (tc && tc.dataset.slot !== id) { $$('.rk-ok,.rk-warn,.rk-no', box).forEach(x => x.classList.remove('rk-ok', 'rk-warn', 'rk-no')); return tukar(id, tc.dataset.slot); } $$('.rk-ok,.rk-warn,.rk-no', box).forEach(x => x.classList.remove('rk-ok', 'rk-warn', 'rk-no')); const o = tampil[+tr.dataset.p]; if (cek(id, o).bentrok) return pesan(`${o.nama} sudah punya sesi yang bentrok jamnya.`, true); pindah(id, o.nama); };
     box.ondragend = () => { seret = ''; $$('.rk-ok,.rk-warn,.rk-no', box).forEach(x => x.classList.remove('rk-ok', 'rk-warn', 'rk-no')); };
     box.onclick = e => {
       const c = e.target.closest('.rk-chip');
+      if (c && bisa && S.rkPilih && S.rkPilih !== c.dataset.slot) return tukar(S.rkPilih, c.dataset.slot);
       if (c) { S.rkPilih = S.rkPilih === c.dataset.slot ? '' : c.dataset.slot; $$('.rk-chip', box).forEach(x => x.classList.toggle('pilih', x.dataset.slot === S.rkPilih)); return; }
       const tr = e.target.closest('tr[data-p]');
       if (tr && S.rkPilih) { const o = tampil[+tr.dataset.p], id = S.rkPilih; if (cek(id, o).bentrok) return pesan(`${o.nama} sudah punya sesi yang bentrok jamnya.`, true); pindah(id, o.nama); }
