@@ -194,7 +194,7 @@
   }
 
   function terapkanBoot(d) {
-    S.userAsli = d.user; S.user = berpura(d.user, S.sebagai); S.config = d.config; S.mk = d.mk || []; S.butir = d.butir_pemeriksa || [];
+    S.userAsli = d.user; S.user = berpura(d.user, S.sebagai); S.config = d.config; S.mk = d.mk || []; S.mkNyata = S.mk.filter(m => !m.uji); S.butir = d.butir_pemeriksa || [];
   }
   async function segarkan() {
     API.bersihkan();
@@ -520,7 +520,7 @@
   }
   /** Hitung ulang ringkasan dari S.mk untuk satu prodi (client), supaya semua angka dan kartu ikut berubah. */
   function saringProdiDas(d, fp) {
-    const mk = S.mk.filter(m => m.prodi === fp), st = {};
+    const mk = S.mkNyata.filter(m => m.prodi === fp), st = {};
     let terlambat = 0;
     mk.forEach(m => { const x = m.status || ST.BELUM; st[x] = (st[x] || 0) + 1; if (mkTerlambat(m)) terlambat++; });
     const ids = new Set(mk.map(m => m.id_mk)), tahan = (d.tertahan || []).filter(t => t.prodi === fp);
@@ -541,7 +541,7 @@
         baris: urut.map(m => [m.kode, m.nama, m.prodi, m.dosen || '', m.status || ST.BELUM, mkTerlambat(m) ? 'Ya' : '']) }]);
   }
   function gambarRingkasan(d) {
-    const d0 = d, daftarProdi = [...new Set(S.mk.map(m => m.prodi).filter(Boolean))].sort();
+    const d0 = d, daftarProdi = [...new Set(S.mkNyata.map(m => m.prodi).filter(Boolean))].sort();
     if (S.fProdi && !daftarProdi.includes(S.fProdi)) S.fProdi = '';
     const fp = daftarProdi.length > 1 ? (S.fProdi || '') : '';
     if (fp) d = saringProdiDas(d0, fp);
@@ -605,7 +605,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
       <section class="kartu" style="margin-top:14px"><h2>Tertahan di mana? (${d.jumlah_tertahan || 0} MK)</h2>${tertahan}</section>
 `;
     const pf = $('#fProdiDas'); if (pf) pf.onchange = () => { S.fProdi = pf.value; gambarRingkasan(d0); };
-    const mkF = S.mk.filter(m => !fp || m.prodi === fp), st = m => m.status || ST.BELUM;
+    const mkF = S.mkNyata.filter(m => !fp || m.prodi === fp), st = m => m.status || ST.BELUM;
     $$('[data-kpi]', $('#ringkasan')).forEach(b => b.onclick = () => {
       const k = b.dataset.kpi;
       if (k === 'total') return daftarKpi('Semua MK', mkF, fp);
@@ -1160,7 +1160,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     el.innerHTML = `<nav class="jejak" aria-label="Lokasi"><a href="#/${S.menu === 'mk' ? 'mk' : 'tugas'}">${S.menu === 'mk' ? 'Mata kuliah' : 'Tugas saya'}</a> › <b>${esc(m.kode)}</b></nav>
       ${pitaMk(m, 'pita-besar')}
         ${m.ajukan_terlambat || mkTerlambat(m) ? '<span class="lencana merah">Terlambat</span>' : ''}</div>
-      <h1 class="judul-mk">${esc(m.kode)} · ${esc(m.nama)}</h1>
+      <h1 class="judul-mk">${esc(m.kode)} · ${esc(m.nama)}${m.uji ? ' <span class="lencana kuning">UJI COBA · tidak dihitung</span>' : ''}</h1>
       ${tahapHtml(st)}
       <div class="kisi kisi-2 detail-mk">
         <div class="kisi">
@@ -1409,7 +1409,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
   // Paket cetak dengan pool (Stitch W-08)
   let poolPilih = null;
   function isiPaket(el) {
-    const pool = S.mk.filter(m => m.status === ST.SIAP);
+    const pool = S.mkNyata.filter(m => m.status === ST.SIAP);
     if (poolPilih === null) poolPilih = new Set(pool.map(m => m.id_mk));
     poolPilih = new Set([...poolPilih].filter(id => pool.some(m => m.id_mk === id)));
     el.innerHTML = `<div class="salam"><div><h1>Pool & paket cetak</h1>
@@ -2061,7 +2061,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     } catch (x) { return null; }
   }
   function isiAmplop(el) {
-    const layak = S.mk.filter(m => [ST.DITERIMA, ST.AMPLOP].includes(m.status));
+    const layak = S.mkNyata.filter(m => [ST.DITERIMA, ST.AMPLOP].includes(m.status));
     el.innerHTML = `<div class="salam"><div><h1>Siap amplop</h1><p>Naskah yang sudah diterima dari percetakan. Tandai siap amplop, lalu cetak label per kelas.</p></div>
       <button class="btn utama" type="button" id="btnCetakLabel" disabled>Cetak label terpilih</button></div>
       <div class="kartu">${layak.length ? `<label class="baris-tombol" style="font-weight:600"><input type="checkbox" id="pilihSemua"> Pilih semua (${layak.length} MK)</label>
