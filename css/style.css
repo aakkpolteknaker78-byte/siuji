@@ -539,3 +539,5 @@ span.rk-kosong, i.rk-kosong { background: #E24B4A; }
 .penjelasan { margin-top: 10px; border-top: 1px solid var(--garis); padding-top: 8px; font-size: 14px; }
 .penjelasan > summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 .penjelasan p, .penjelasan ul { margin: 6px 0; }
+
+.label-edom { margin: 4px 0 6px; padding: 4px 8px; border: 1px dashed #333; font-size: 10.5pt; text-align: center; }

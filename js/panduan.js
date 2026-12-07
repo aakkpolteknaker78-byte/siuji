@@ -36,7 +36,7 @@ window.SIUJI_PANDUAN = {
       'Super Admin: atur <b>cadangan eksemplar per kelas</b> di <b>Persetujuan &amp; periode</b>; bila Sesprodi/Kaprodi berhalangan, buka MK lalu <b>Ambil alih</b> dengan alasan (tercatat dan pejabat diberi notifikasi).'] },
     pengawas: { nama: 'Pengawas ujian', langkah: [
       'Buka menu <b>Pengawas ujian</b>. Tab <b>Jadwal saya</b> berisi sesi mengawas Anda; klik <b>Bersedia</b>, <b>Tidak bersedia</b>, atau <b>Minta ganti hari</b>.',
-      'Presensi dibuka 30 menit sebelum sesi: klik <b>Presensi dengan kode di layar</b> (atau ketik kode dari label amplop), ambil foto diri di ruang ujian, lalu <b>Kirim presensi</b>.',
+      'Presensi dan Berita Acara (BA) diisi <b>menjelang ujian selesai</b>, dibuka 30 menit sebelum jam selesai s.d. 23.59. Klik <b>Presensi dengan kode di layar</b> (atau ketik kode dari label amplop), ambil foto diri, isi <b>kehadiran</b> (bawaan: hadir semua; bila tidak, isi jumlah dan nama per kelas), <b>catatan ujian</b> (bawaan: tidak ada), foto BA kertas (opsional), centang <b>sudah mengingatkan Evaluasi Dosen (EDOM)</b> (wajib), lalu <b>Kirim presensi &amp; BA</b>. BA otomatis dikirim ke dosen pembuat soal dan pengampu kelas.',
       'Pengelola Pengawas: bagian <b>Simulasi honor &amp; aturan sesi</b> → atur minimal/maksimal sesi per hari → <b>Simpan aturan sesi</b>.',
       'Lalu tab <b>Kelola jadwal</b> → <b>Atur pengawas</b> (maksimal hari, sesi per hari, dan beban, opsional) → <b>Buat draf otomatis</b> → atur pengawas → <b>Terbitkan jadwal</b> (bila melebihi plafon: <b>Ajukan persetujuan</b> dulu ke Admin Akademik / Super Admin).',
       'Tidak bisa hadir? Klik <b>Tukar / serahkan</b> pada sesi Anda, sampai sesi dimulai.'] },

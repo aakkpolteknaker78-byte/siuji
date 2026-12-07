@@ -1148,8 +1148,9 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
       <div class="dok-kepala"><h2>Dok 2 · Naskah Ujian Cetak</h2>${m.naskah ? '<span class="lencana hijau">Ada</span>' : '<span class="lencana abu">Belum ada</span>'}</div>
       <p class="petunjuk">Soal saja, tanpa kunci jawaban dan rubrik. PDF A4. Dok 2 inilah yang dicetak.</p>
       ${m.naskah ? versiTeks(m.naskah) : ''}
+      ${m.naskah && m.naskah.ganti_admin ? `<p class="petunjuk"><span class="lencana kuning">Diganti Admin</span> ${esc(m.naskah.ganti_admin)}</p>` : ''}
       ${kq ? `<p class="info-kuota ${kq.kelas}">${esc(kq.teks)}</p>` : ''}
-      <div class="baris-tombol">${bisaNaskah ? tb('unggah-naskah', m.naskah ? 'Unggah versi baru' : 'Unggah Dok 2', !m.naskah && !!m.soal) : ''}${m.naskah && m.bisa_buka ? tb('lihat-naskah', 'Lihat') : ''}</div>
+      <div class="baris-tombol">${bisaNaskah ? tb('unggah-naskah', m.naskah ? 'Unggah versi baru' : 'Unggah Dok 2', !m.naskah && !!m.soal) : ''}${m.naskah && m.bisa_buka ? tb('lihat-naskah', 'Lihat') : ''}${m.naskah && adminGantiDok2(m) ? tb('ganti-dok2-admin', 'Unggah Dok 2 pengganti') : ''}</div>
     </section>`;
     const blokAjukan = bisaAjukan ? `<section class="kartu ajukan-blok">
       <p class="petunjuk">${m.soal && m.naskah ? 'Dok 1 dan Dok 2 sudah ada. Periksa sekali lagi, lalu ajukan.' : 'Unggah Dok 1 dan Dok 2 dulu, lalu ajukan. Ujian tanpa cetak boleh langsung diajukan.'}${S.config.batas_soal ? ' Batas: ' + tglWaktuBatas() + '.' : ''}</p>
@@ -1166,6 +1167,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
           ${m.catatan ? `<section class="kartu catatan-mk"><h2>Catatan pemeriksa</h2><p>${esc(m.catatan)}</p></section>` : ''}
           ${m.famili ? kartuPembagian(m) : kartuKelas(m) + kartuTim(m)}
           <div class="kisi kisi-dok">${kartuDok1}${kartuDok2}</div>
+          ${kartuBa(m)}
           ${blokAjukan}
           ${lain.length ? `<section class="kartu"><h2>Tindakan lain</h2><div class="aksi">${lain.join('')}</div></section>` : ''}
         </div>
@@ -1308,10 +1310,10 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     const m = antre.find(x => x.id_mk === S.pilihVer) || antre[0];
     S.pilihVer = m.id_mk;
     S.verJenis = S.verJenis === 'naskah' && m.naskah ? 'naskah' : 'soal';
-    const pemeriksa = m.tahap_saya === 'Sesprodi';
+    const pemeriksa = m.tahap_saya === 'Sesprodi' || m.peran_verif === 'pemeriksa';   // Kaprodi menggantikan Sesprodi bila tahap Sesprodi dilewati
     const butir = pemeriksa ? S.butir : [];
     const kanan = `<h2>Metadata naskah</h2>${metadataHtml(m)}
-      <h2 style="margin-top:12px">${pemeriksa ? 'Checklist (6 butir)' : 'Tinjauan Kaprodi'}</h2>
+      <h2 style="margin-top:12px">${pemeriksa ? `Checklist (${S.butir.length} butir)${m.tahap_saya === 'Kaprodi' ? ' · menggantikan Sesprodi' : ''}` : 'Tinjauan Kaprodi'}</h2>
       ${butir.length ? butir.map((b, i) => `<label class="cek"><input type="checkbox" name="c${i}"> ${esc(b)}</label>`).join('') : '<p class="petunjuk">Buka Dok 1, lalu setujui atau minta revisi.</p>'}
       <label style="margin-top:10px">Catatan (wajib bila minta revisi)<textarea name="catatan" rows="3"></textarea></label>
       <p class="pesan-error" id="errVer" hidden></p>
@@ -1363,7 +1365,8 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
         <button class="btn utama" type="button" id="btnCocok" disabled>Cocok · siap cetak</button>
         <button class="btn bahaya" type="button" id="btnTidak">Tidak cocok</button>
       </div>
-      <p class="petunjuk">${dibuka ? '' : 'Buka Dok 2 dulu untuk mengaktifkan tombol Cocok.'}</p>`;
+      <p class="petunjuk">${dibuka ? '' : 'Buka Dok 2 dulu untuk mengaktifkan tombol Cocok.'}</p>
+      <p class="petunjuk" style="margin-top:10px">Hanya perlu perbaikan kecil (kop, salah ketik, format)? <button class="btn kecil" type="button" id="btnGantiAdmin">Unggah Dok 2 pengganti</button></p>`;
     const tengah = `<div class="baris-tombol" style="margin-bottom:8px">
         <button type="button" class="btn kecil ${dibuka ? '' : 'utama'}" id="bukaDok2" ${dibuka ? 'disabled' : ''}>${dibuka ? 'Dok 2 sudah dibuka' : 'Buka & periksa Dok 2'}</button>
       </div><div id="pratinjau">${dibuka ? '' : '<p class="petunjuk">Dok 2 belum dibuka. Buka dulu untuk memeriksa naskah.</p>'}</div>`;
@@ -1400,6 +1403,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     };
     btnCocok.onclick = () => kirim('cocok');
     el.querySelector('#btnTidak').onclick = () => kirim('tidak');
+    el.querySelector('#btnGantiAdmin').onclick = () => formGantiDok2Admin(m);
   }
 
   // Paket cetak dengan pool (Stitch W-08)
@@ -1527,6 +1531,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     if (aksi === 'unggah') return formUnggahDua(m);
     if (aksi === 'unggah-soal') return formUnggah(m, 'soal');
     if (aksi === 'unggah-naskah') return formUnggah(m, 'naskah');
+    if (aksi === 'ganti-dok2-admin') return formGantiDok2Admin(m);
     if (aksi === 'ajukan') return formAjukan(m);
     if (aksi === 'lihat-soal') return lihatDok(m, 'soal');
     if (aksi === 'lihat-naskah') return lihatDok(m, 'naskah');
@@ -1764,6 +1769,48 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     });
   }
 
+  /** Kartu "Catatan pengawas" (BA digital) di halaman MK. */
+  function kartuBa(m) {
+    const ba = m.ba || [];
+    if (!ba.length) return '';
+    const ada = ba.filter(x => !x.hadir_semua || x.catatan).length;
+    return `<section class="kartu"><h2>Catatan pengawas (BA)</h2>
+      <p class="petunjuk">${ba.length} ruang sudah mengisi presensi &amp; BA${ada ? `, <b>${ada} dengan catatan atau ketidakhadiran</b>` : ', semua lancar'}.</p>
+      <div class="tabel-wrap"><table><thead><tr><th>Ruang &amp; waktu</th><th>Kehadiran</th><th>Catatan</th></tr></thead><tbody>
+      ${ba.map(x => `<tr><td><b>${esc(x.ruang)}</b><br><small class="petunjuk">${esc(rkPendek(x.tgl))} ${esc(x.mulai)} · ${esc(x.kelas.join(', '))}<br>${esc(x.pengawas)}${x.manual ? ' (manual)' : ''}</small></td>
+        <td>${x.hadir_semua ? '<span class="lencana hijau">Hadir semua</span>' : x.tidak_hadir.map(t => `<div><b>${esc(t.kelas)}</b>: ${t.jumlah} tidak hadir${t.nama ? `<br><small>${esc(t.nama)}</small>` : ''}</div>`).join('')}</td>
+        <td>${x.catatan ? esc(x.catatan) : '<span class="petunjuk">Tidak ada</span>'}${x.foto ? '<br><small class="petunjuk">Foto BA tersimpan</small>' : ''}</td></tr>`).join('')}
+      </tbody></table></div></section>`;
+  }
+  /** Admin boleh mengganti Dok 2 (perbaikan kecil) saat Menunggu Cocok / Siap Cetak dan belum masuk paket. */
+  function adminGantiDok2(m) {
+    return !!(S.user.admin || S.user.superAdmin) && [ST.COCOK, ST.SIAP].includes(m.status) && !m.paket_id;
+  }
+  function formGantiDok2Admin(m) {
+    modal(`Unggah Dok 2 pengganti · ${m.kode}`, `<form class="formulir" id="fGanti" novalidate>
+      <p class="petunjuk">Untuk <b>perbaikan kecil</b> yang tidak mengubah isi soal: kop, salah ketik nama MK/kode/tanggal, format atau halaman bergeser. Bila isi soal salah, kembalikan ke dosen (<b>Tidak cocok</b>).</p>
+      <p class="petunjuk">Cara: unduh Dok 2 (tombol Lihat), perbaiki, simpan sebagai PDF, lalu unggah di sini. Versi lama tetap tersimpan. Status tidak berubah; dosen mendapat notifikasi.</p>
+      <label>Berkas PDF<input type="file" name="berkas" accept=".pdf" required></label>
+      <label>Alasan perbaikan (wajib)<input type="text" name="alasan" maxlength="200" placeholder="Kop dirapikan, isi soal tidak diubah" required></label>
+      <p class="pesan-error" id="errGanti" hidden></p>
+      <div class="baris-tombol"><button class="btn utama" type="submit">Unggah pengganti</button></div></form>`, (w, tutup) => {
+      w.querySelector('#fGanti').onsubmit = async e => {
+        e.preventDefault();
+        const f = e.target, berkas = f.berkas.files[0], er = w.querySelector('#errGanti'), salah = t => { er.textContent = t; er.hidden = false; };
+        er.hidden = true;
+        if (!berkas) return salah('Pilih berkas PDF dulu.');
+        if (berkas.name.split('.').pop().toLowerCase() !== 'pdf') return salah('Dok 2 harus PDF.');
+        if (berkas.size > 20 * 1048576) return salah('Berkas maksimal 20 MB.');
+        if (!f.alasan.value.trim()) return salah('Tulis alasan perbaikan.');
+        try {
+          const b64 = await bacaBase64(berkas);
+          const r = await kerjakan(() => API.tulis('dok.gantiAdmin', { idMk: m.id_mk, namaFile: berkas.name, ext: 'pdf', b64, alasan: f.alasan.value.trim() }));
+          tutup(); await segarkan(); render();
+          pesan(`Dok 2 diganti menjadi v${r.versi}. Dosen sudah diberi tahu.`);
+        } catch (x) { salah(x.message); }
+      };
+    });
+  }
   function formUnggah(m, jenisTetap) {
     const pilih = !jenisTetap;
     const judul = jenisTetap === 'soal' ? 'Dok 1 · Naskah Ujian Lengkap' : jenisTetap === 'naskah' ? 'Dok 2 · Naskah Ujian Cetak' : 'Unggah dokumen';
@@ -1845,7 +1892,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
 
   function formVerifikasi(m, ambil) {
     const tahap = ambil ? m.ambil_alih : m.tahap_saya;
-    const pemeriksa = tahap === 'Sesprodi';
+    const pemeriksa = tahap === 'Sesprodi' || m.peran_verif === 'pemeriksa';
     const butir = pemeriksa ? S.butir : [];
     modal(`${ambil ? 'Ambil alih verifikasi' : 'Verifikasi'} · ${m.kode}`, `
       <form class="formulir" id="fVer" novalidate>
@@ -1991,6 +2038,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     return `<section class="label-ujian"><div class="kop"><img src="img/logo-terang.png" alt=""><div><div>KEMENTERIAN KETENAGAKERJAAN RI</div><div>SEKRETARIAT JENDERAL</div><div>POLITEKNIK KETENAGAKERJAAN</div></div></div>
       <div class="judul"><div>${esc(judul)}</div><div>${esc(ta)}</div></div>
       <div class="isi-label"><table>${baris.map(([a, b]) => `<tr><th>${esc(a)}</th><td>:</td><td>${esc(b)}</td></tr>`).join('')}</table>
+      <div class="label-edom">Pengawas: ingatkan mahasiswa mengisi <b>Evaluasi Dosen (EDOM)</b>. Presensi &amp; BA diisi di SIUJI setelah ujian.</div>
       ${kode ? `<div class="kode-kotak"><div class="kode-judul">KODE PRESENSI</div><div class="kode-isi">${esc(kode)}</div><div class="kode-ket">Ketik kode ini di aplikasi SIUJI, menu Pengawas ujian, untuk presensi.</div></div>` : ''}</div></section>`;
   }
   function cetakLabel(daftarMk, kodeMap, perHalaman) {
@@ -2464,8 +2512,8 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
           .concat(Array.from({ length: maxHari }, (_, i) => ({ judul: 'Hari ' + (i + 1), lebar: 22 }))),
         baris: d.orang.map(o => [o.nama, o.jenis, o.unit, o.jml_hari, o.jml_sesi, o.belum_konfirmasi, o.hadir, tandaTeks(o.tanda) || (o.satu_sesi ? (o.sesi_tetap || 1) + ' sesi/hari' : '')]
           .concat(o.hari.map(h => `${h.tgl}: ${h.sesi} sesi`))) },
-      { nama: 'Jadwal lengkap', kolom: [{ judul: 'Tanggal', lebar: 12 }, { judul: 'Mulai', lebar: 8 }, { judul: 'Selesai', lebar: 8 }, { judul: 'Ruang', lebar: 12 }, { judul: 'Mata kuliah', lebar: 32 }, { judul: 'Kelas', lebar: 10 }, { judul: 'Pengawas', lebar: 30 }, { judul: 'Konfirmasi', lebar: 14 }, { judul: 'Hadir', lebar: 8 }],
-        baris: d.jadwal.map(j => [j.tgl, j.mulai, j.selesai, j.ruang, j.mk, j.kelas, j.pengawas || '(kosong)', j.konfirmasi, j.hadir]) },
+      { nama: 'Jadwal lengkap', kolom: [{ judul: 'Tanggal', lebar: 12 }, { judul: 'Mulai', lebar: 8 }, { judul: 'Selesai', lebar: 8 }, { judul: 'Ruang', lebar: 12 }, { judul: 'Mata kuliah', lebar: 32 }, { judul: 'Kelas', lebar: 10 }, { judul: 'Pengawas', lebar: 30 }, { judul: 'Konfirmasi', lebar: 14 }, { judul: 'Hadir', lebar: 8 }, { judul: 'Tidak hadir', lebar: 30 }, { judul: 'Catatan pengawas', lebar: 40 }, { judul: 'EDOM diingatkan', lebar: 14 }],
+        baris: d.jadwal.map(j => [j.tgl, j.mulai, j.selesai, j.ruang, j.mk, j.kelas, j.pengawas || '(kosong)', j.konfirmasi, j.hadir, baTidakHadirTeks(j.ba_tidak_hadir, j.ba_hadir), j.ba_catatan || '', j.ba_edom || '']) },
       { nama: 'Per tanggal', kolom: [{ judul: 'Tanggal', lebar: 12 }, { judul: 'Ruang-sesi', lebar: 12 }, { judul: 'Terisi', lebar: 10 }, { judul: 'Kosong', lebar: 10 }, { judul: 'Jumlah pengawas', lebar: 16 }],
         baris: d.tanggal.map(t => [t.tgl, t.total, t.terisi, t.kosong, t.pengawas]) },
     ].concat(rkSheetTambahan(d)));
@@ -2480,12 +2528,13 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     } catch (x) { el.innerHTML = `<div class="kartu">${esc(x.message)}</div>`; }
   }
   function gambarJadwalSaya(el, d) {
+    S.pgSaya = d;
     if (!d.jadwal.length) { el.innerHTML = `<div class="kartu"><p>${d.terbit === false ? 'Jadwal mengawas belum diterbitkan.' : 'Belum ada jadwal mengawas untuk Anda.'}</p><p class="petunjuk">${d.terbit === false ? 'Jadwal akan muncul di sini setelah diterbitkan Pengelola Pengawas, dan Anda akan mendapat notifikasi.' : 'Bila Anda merasa seharusnya mendapat jadwal, hubungi Pengelola Pengawas.'}</p></div>`; return; }
     el.innerHTML = `<div class="kisi">${d.jadwal.map(j => {
       const sudah = !!j.presensi;
       const kode = j.kode && !sudah ? `<div class="kode-besar" aria-label="Kode presensi">${esc(j.kode)}</div>
         <p class="petunjuk" style="text-align:center">Tampilkan kode ini ke layar, atau ketik kode dari label amplop.</p>` : '';
-      const belumBuka = !sudah && j.jendela === 'belum' ? `<p class="petunjuk">Presensi dibuka pukul ${waktuIndo(j.buka_pukul)}.</p>` : '';
+      const belumBuka = !sudah && j.jendela === 'belum' ? `<p class="petunjuk">Presensi dan BA diisi menjelang ujian selesai, dibuka pukul ${waktuIndo(j.buka_pukul)}.</p>` : '';
       const presensi = !sudah && (j.jendela === 'buka' || j.jendela === 'menyusul')
         ? `<div class="baris-tombol">
             <button class="btn utama" type="button" data-presensi="layar" data-slot="${esc(j.slot_id)}">Presensi dengan kode di layar</button>
@@ -2646,28 +2695,68 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     } catch (x) { /* pesan sudah tampil */ }
   }
 
-  /** Presensi: foto wajib. Lokasi hanya pendukung dan tidak pernah menolak. */
+  function baTidakHadirTeks(json, hadir) {
+    if (hadir !== 'Tidak semua') return hadir === 'Semua' ? 'Hadir semua' : '';
+    try { return JSON.parse(json || '[]').map(x => `${x.kelas}: ${x.jumlah}${x.nama ? ' (' + x.nama + ')' : ''}`).join('; '); } catch (e) { return ''; }
+  }
+  /** Presensi + BA digital (diisi menjelang/sesudah ujian selesai). Foto diri wajib; kehadiran & catatan punya pilihan bawaan; EDOM wajib. */
   function mintaPresensi(slotId, jalur) {
-    modal('Presensi pengawas', `
+    const j = ((S.pgSaya && S.pgSaya.jadwal) || []).find(x => x.slot_id === slotId) || {};
+    const kelas = (j.kelas_rinci && j.kelas_rinci.length) ? j.kelas_rinci : String(j.kelas || '').split(',').map(k => ({ kelas: k.trim(), peserta: '' })).filter(k => k.kelas);
+    modal('Presensi & Berita Acara', `
       <form class="formulir" id="fPres" novalidate>
-        ${jalur === 'ketik' ? `<label>Kode 6 karakter dari label amplop<input name="kode" maxlength="8" autocomplete="off" required style="text-transform:uppercase"></label>` : `<label>Kode yang tampil di layar<input name="kode" maxlength="8" autocomplete="off" required style="text-transform:uppercase"></label>`}
+        ${j.ruang ? `<p class="petunjuk"><b>${esc(j.mk || '')}</b> · ${esc(j.ruang)} · ${esc(j.mulai || '')}–${esc(j.selesai || '')}</p>` : ''}
+        ${jalur === 'ketik' ? `<label>Kode 6 karakter dari label amplop<input name="kode" maxlength="8" autocomplete="off" required style="text-transform:uppercase"></label>` : `<label>Kode yang tampil di layar<input name="kode" maxlength="8" autocomplete="off" required style="text-transform:uppercase" value="${esc(j.kode || '')}"></label>`}
         <label>Foto diri di ruang ujian (wajib)<input type="file" name="foto" accept="image/*" capture="environment" required></label>
-        <p class="petunjuk">Lokasi dicatat hanya sebagai pendukung. Presensi tetap tercatat meski lokasi tidak terdeteksi.</p>
+        <fieldset class="blok-dok"><legend>Kehadiran mahasiswa</legend>
+          <label class="cek"><input type="radio" name="hadir" value="semua" checked> Mahasiswa hadir semua</label>
+          <label class="cek"><input type="radio" name="hadir" value="tidak"> Ada yang tidak hadir</label>
+          <div id="blokTH" hidden>${kelas.map((k, i) => `<div style="margin:8px 0 0;padding-left:8px;border-left:3px solid var(--garis)">
+            <b>${esc(k.kelas)}</b>${k.peserta ? ` <small class="petunjuk">(${k.peserta} peserta)</small>` : ''}
+            <label>Jumlah tidak hadir<input type="number" min="0" name="thj${i}" inputmode="numeric" value="0"></label>
+            <label>Nama / NIM yang tidak hadir<textarea name="thn${i}" rows="2" placeholder="Pisahkan dengan koma"></textarea></label></div>`).join('') || `<label>Kelas dan nama yang tidak hadir<textarea name="thBebas" rows="3"></textarea></label><label>Jumlah<input type="number" min="0" name="thjBebas" value="0"></label>`}</div>
+        </fieldset>
+        <fieldset class="blok-dok"><legend>Catatan ujian</legend>
+          <label class="cek"><input type="radio" name="cat" value="tidak" checked> Tidak ada catatan, ujian berjalan lancar</label>
+          <label class="cek"><input type="radio" name="cat" value="ada"> Ada catatan</label>
+          <textarea name="catatan" rows="3" hidden placeholder="Mis. mahasiswa terlambat 20 menit; soal no. 3 terpotong; kedapatan menyontek"></textarea>
+        </fieldset>
+        <label>Foto BA kertas (opsional)<input type="file" name="fotoBa" accept="image/*" capture="environment"></label>
+        <label class="cek" style="font-weight:600"><input type="checkbox" name="edom"> Saya sudah mengingatkan mahasiswa mengisi Evaluasi Dosen (EDOM)</label>
+        <p class="petunjuk">Hasil BA dikirim ke dosen pembuat soal dan pengampu kelas. Lokasi dicatat hanya sebagai pendukung.</p>
         <p class="pesan-error" id="errPres" hidden></p>
-        <div class="baris-tombol"><button class="btn utama" type="submit">Kirim presensi</button></div>
+        <div class="baris-tombol"><button class="btn utama" type="submit">Kirim presensi &amp; BA</button></div>
       </form>`, (w, tutup) => {
-      w.querySelector('#fPres').onsubmit = async e => {
-        e.preventDefault();
-        const f = e.target, file = f.foto.files[0];
+      const f = w.querySelector('#fPres'), er = w.querySelector('#errPres');
+      f.querySelectorAll('[name=hadir]').forEach(r => r.onchange = () => { w.querySelector('#blokTH').hidden = f.hadir.value !== 'tidak'; });
+      f.querySelectorAll('[name=cat]').forEach(r => r.onchange = () => { f.catatan.hidden = f.cat.value !== 'ada'; if (!f.catatan.hidden) f.catatan.focus(); });
+      f.onsubmit = async e => {
+        e.preventDefault(); er.hidden = true;
+        const salah = t => { er.textContent = t; er.hidden = false; };
+        const file = f.foto.files[0];
+        if (!f.kode.value.trim()) return salah('Isi kode presensi.');
+        if (!file) return salah('Foto diri wajib.');
+        const hadirSemua = f.hadir.value === 'semua';
+        let th = [];
+        if (!hadirSemua) {
+          th = kelas.length ? kelas.map((k, i) => ({ kelas: k.kelas, jumlah: Number(f['thj' + i].value) || 0, nama: f['thn' + i].value.trim() })).filter(x => x.jumlah > 0)
+            : [{ kelas: '', jumlah: Number(f.thjBebas.value) || 0, nama: f.thBebas.value.trim() }].filter(x => x.jumlah > 0);
+          if (!th.length) return salah('Isi jumlah yang tidak hadir, atau pilih "Mahasiswa hadir semua".');
+        }
+        const adaCat = f.cat.value === 'ada';
+        if (adaCat && !f.catatan.value.trim()) return salah('Tulis catatannya, atau pilih "Tidak ada catatan".');
+        if (!f.edom.checked) return salah('Centang pengingat Evaluasi Dosen (EDOM) dulu.');
         try {
           const foto = await kecilkanFoto(file);
+          const fb = f.fotoBa.files[0] ? await kecilkanFoto(f.fotoBa.files[0]) : null;
           const info = await lokasiAman();
-          const r = await kerjakan(() => API.tulis('pengawas.presensi', { kode: f.kode.value, foto: foto.b64, mime: foto.mime, info, jalur }));
+          const ba = { hadir_semua: hadirSemua, tidak_hadir: th, ada_catatan: adaCat, catatan: adaCat ? f.catatan.value.trim() : '', edom: true, foto: fb ? fb.b64 : '', foto_mime: fb ? fb.mime : '' };
+          const r = await kerjakan(() => API.tulis('pengawas.presensi', { kode: f.kode.value, foto: foto.b64, mime: foto.mime, info, jalur, ba }));
           tutup();
           if (r && r.perlu_pengganti) pesan(`Anda bukan pengawas terjadwal untuk ${r.ruang} (${r.tgl}). Hubungi Pengelola Pengawas.`, true);
-          else pesan(r.menyusul ? 'Presensi tercatat (menyusul).' : 'Presensi tercatat. Terima kasih.');
+          else pesan(r.menyusul ? 'Presensi & BA tercatat (menyusul).' : 'Presensi & BA tercatat dan dikirim ke dosen. Terima kasih.');
           await segarkan(); jadwalSaya($('#pgIsi'));
-        } catch (x) { $('#errPres').textContent = x.message; $('#errPres').hidden = false; }
+        } catch (x) { salah(x.message); }
       };
     });
   }
