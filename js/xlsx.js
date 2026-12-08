@@ -55,5 +55,59 @@
     const a = document.createElement('a'); a.href = URL.createObjectURL(buat(sheets)); a.download = namaFile;
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
   }
-  root.SIUJI_XLSX = { buat, unduh };
+  /* ---------- Pembaca .xlsx (lembar → baris teks), tanpa pustaka luar ---------- */
+  async function inflate(bytes) {
+    const s = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return new Uint8Array(await new Response(s).arrayBuffer());
+  }
+  async function bukaZip(buf) {
+    const a = new Uint8Array(buf), dv = new DataView(buf), dec = new TextDecoder();
+    let e = a.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) throw new Error('Berkas bukan Excel (.xlsx) yang valid.');
+    const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true);
+    const isi = {};
+    for (let i = 0; i < n; i++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('Berkas Excel rusak.');
+      const nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true);
+      isi[dec.decode(a.subarray(p + 46, p + 46 + nl))] = { metode: dv.getUint16(p + 10, true), cs: dv.getUint32(p + 20, true), off: dv.getUint32(p + 42, true) };
+      p += 46 + nl + el + cl;
+    }
+    return async nama => {
+      const t = isi[nama]; if (!t) return null;
+      const ln = dv.getUint16(t.off + 26, true), le = dv.getUint16(t.off + 28, true), d = t.off + 30 + ln + le;
+      const raw = a.subarray(d, d + t.cs);
+      return dec.decode(t.metode === 0 ? raw : await inflate(raw));
+    };
+  }
+  const xml = s => new DOMParser().parseFromString(s, 'application/xml');
+  const teksNode = n => [...n.getElementsByTagName('t')].map(t => t.textContent).join('');
+  const indeksKol = ref => { const m = /^([A-Z]+)/.exec(ref || ''); if (!m) return -1; let i = 0; for (const ch of m[1]) i = i * 26 + ch.charCodeAt(0) - 64; return i - 1; };
+  /** → [{ nama, baris: [[teks, ...], ...] }] sesuai urutan lembar di workbook. */
+  async function baca(buf) {
+    const ambil = await bukaZip(buf);
+    const wb = await ambil('xl/workbook.xml'); if (!wb) throw new Error('Berkas bukan Excel (.xlsx) yang valid.');
+    const rels = {}; const rx = await ambil('xl/_rels/workbook.xml.rels');
+    if (rx) [...xml(rx).getElementsByTagName('Relationship')].forEach(r => { rels[r.getAttribute('Id')] = r.getAttribute('Target'); });
+    const ssx = await ambil('xl/sharedStrings.xml');
+    const shared = ssx ? [...xml(ssx).getElementsByTagName('si')].map(teksNode) : [];
+    const hasil = [];
+    for (const sh of [...xml(wb).getElementsByTagName('sheet')]) {
+      const rid = sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+      let target = rels[rid] || ''; if (!target) continue;
+      target = target.startsWith('/') ? target.slice(1) : 'xl/' + target.replace(/^\.\//, '');
+      const sx = await ambil(target); if (!sx) continue;
+      const baris = [];
+      [...xml(sx).getElementsByTagName('row')].forEach(row => {
+        const ri = (Number(row.getAttribute('r')) || baris.length + 1) - 1, isi = [];
+        [...row.getElementsByTagName('c')].forEach((c, k) => {
+          const j = c.getAttribute('r') ? indeksKol(c.getAttribute('r')) : k, t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
+          isi[j] = t === 's' ? (shared[Number(v && v.textContent)] || '') : t === 'inlineStr' ? teksNode(c) : (v ? v.textContent : '');
+        });
+        baris[ri] = Array.from(isi, x => x == null ? '' : String(x));
+      });
+      hasil.push({ nama: sh.getAttribute('name') || '', baris: Array.from(baris, r => r || []) });
+    }
+    return hasil;
+  }
+  root.SIUJI_XLSX = { buat, unduh, baca };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -2325,7 +2325,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     el.innerHTML = `
       <div class="baris-tombol" style="justify-content:space-between;margin-bottom:10px">
         <span class="petunjuk">Status jadwal: <b>${esc(statusTeks)}</b> · ketuk judul bagian untuk membuka atau menutup · rata-rata ${String(d.rata).replace('.', ',')} sesi per orang · diperbarui setiap ada perubahan</span>
-        <span class="baris-tombol"><button class="btn" type="button" id="unduhRekap">Unduh Excel</button><button class="btn" type="button" id="cetakDaftar">Cetak daftar</button><button class="btn" type="button" id="cetakMatriks">Cetak matriks</button></span>
+        <span class="baris-tombol"><button class="btn" type="button" id="unduhRekap">Unduh Excel</button>${d.bisa_pindah ? '<button class="btn" type="button" id="unduhEdit">Unduh untuk diedit</button><button class="btn" type="button" id="unggahEdit">Unggah perbaikan</button><input type="file" id="berkasEdit" accept=".xlsx" hidden>' : ''}<button class="btn" type="button" id="cetakDaftar">Cetak daftar</button><button class="btn" type="button" id="cetakMatriks">Cetak matriks</button></span>
       </div>
       <div class="kisi kisi-4" style="margin-bottom:14px">
         <div class="kartu stat"><span class="ket">Pengawas</span><span class="angka">${r.pengawas}</span></div>
@@ -2380,6 +2380,11 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     $('#cariRekap', el).oninput = e => { saring.cari = e.target.value.trim(); gambar(); };
     $('#kelRekap', el).onchange = e => { saring.kel = e.target.value; gambar(); };
     $('#unduhRekap', el).onclick = () => unduhRekap(d);
+    if (d.bisa_pindah) {
+      $('#unduhEdit', el).onclick = () => unduhEditPengawas(d);
+      $('#unggahEdit', el).onclick = () => { const f = $('#berkasEdit', el); f.value = ''; f.click(); };
+      $('#berkasEdit', el).onchange = e => { const f = e.target.files[0]; if (f) unggahEditPengawas(f, el); };
+    }
     $('#cetakDaftar', el).onclick = () => cetakRekapPengawas(d, model, saring, 'daftar');
     $('#cetakMatriks', el).onclick = () => cetakRekapPengawas(d, model, saring, 'matriks');
     gambar();
@@ -2525,6 +2530,65 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     const selesai = () => { document.body.classList.remove('mode-cetak-rekap'); host.innerHTML = ''; window.removeEventListener('afterprint', selesai); };
     window.addEventListener('afterprint', selesai);
     setTimeout(() => window.print(), 150);
+  }
+  /** Excel untuk diedit: hanya kolom Pengawas yang dibaca saat diunggah kembali. */
+  function unduhEditPengawas(d) {
+    const hariIni = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+    const nm = `Edit pengawas ${(d.periode || '').replace(/\//g, '-').replace(/[^\w .-]+/g, '')} ${hariIni}.xlsx`.replace(/\s+/g, ' ');
+    SIUJI_XLSX.unduh(nm, [
+      { nama: 'Jadwal', kolom: [{ judul: 'ID sesi', lebar: 26 }, { judul: 'Tanggal', lebar: 12 }, { judul: 'Mulai', lebar: 8 }, { judul: 'Selesai', lebar: 8 }, { judul: 'Ruang', lebar: 12 }, { judul: 'Mata kuliah', lebar: 34 }, { judul: 'Kelas', lebar: 12 }, { judul: 'Pengawas', lebar: 34 }, { judul: 'Sudah presensi', lebar: 14 }],
+        baris: d.jadwal.map(j => [j.slot_id, j.tgl, j.mulai, j.selesai, j.ruang, j.mk, j.kelas, j.pengawas || '', j.hadir || '']) },
+      { nama: 'Daftar nama', kolom: [{ judul: 'Nama', lebar: 40 }, { judul: 'Jenis', lebar: 10 }, { judul: 'Unit/prodi', lebar: 18 }],
+        baris: (d.kandidat || []).slice().sort((a, b) => a.nama.localeCompare(b.nama, 'id')).map(o => [o.nama, o.jenis, o.unit || '']) },
+      { nama: 'Petunjuk', kolom: [{ judul: 'Petunjuk', lebar: 100 }], baris: [
+        ['1. Ubah hanya kolom Pengawas di lembar Jadwal. Tanggal, jam, dan ruang yang diubah akan diabaikan.'],
+        ['2. Salin nama persis dari lembar Daftar nama. Kosongkan sel untuk mengosongkan sesi.'],
+        ['3. Jangan ubah kolom ID sesi dan jangan menambah atau menghapus baris.'],
+        ['4. Sesi yang sudah presensi tidak bisa diubah.'],
+        ['5. Simpan tetap sebagai .xlsx, lalu klik Unggah perbaikan di menu Rekap pengawas. Bila ada satu saja kesalahan, tidak ada yang disimpan.']] },
+    ]);
+    pesan('Excel untuk diedit terunduh.');
+  }
+  async function unggahEditPengawas(berkas, el) {
+    const hariIni = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+    let baris;
+    try {
+      const sheets = await SIUJI_XLSX.baca(await berkas.arrayBuffer());
+      const sh = sheets.find(s => /^jadwal$/i.test(s.nama.trim())) || sheets[0];
+      if (!sh || !sh.baris.length) throw new Error('Lembar Jadwal tidak ditemukan.');
+      const kepala = (sh.baris[0] || []).map(x => String(x).trim().toLowerCase());
+      const iId = kepala.indexOf('id sesi'), iNama = kepala.indexOf('pengawas');
+      if (iId < 0 || iNama < 0) throw new Error('Kolom "ID sesi" dan "Pengawas" tidak ditemukan. Pakai berkas dari tombol Unduh untuk diedit.');
+      baris = sh.baris.slice(1).map((r, i) => ({ no: i + 2, slot_id: (r[iId] || '').trim(), pengawas: (r[iNama] || '').trim() })).filter(b => b.slot_id || b.pengawas);
+    } catch (x) { pesan(x.message || 'Berkas tidak bisa dibaca.', true); return; }
+    let r;
+    try { r = await kerjakan(() => API.tulis('pengawas.impor', { baris, terapkan: false })); } catch (x) { return; }
+    const tabel = (kepala, isi) => `<div style="overflow:auto;max-height:50vh"><table class="tabel-impor"><thead><tr>${kepala.map(k => `<th>${esc(k)}</th>`).join('')}</tr></thead><tbody>${isi.join('')}</tbody></table></div>`;
+    const ingat = r.peringatan && r.peringatan.length ? `<p class="info-kuota kuning">Perhatian (tetap boleh disimpan): ${r.peringatan.slice(0, 10).map(esc).join('; ')}${r.peringatan.length > 10 ? '; …' : ''}</p>` : '';
+    if (!r.ok) {
+      modal('Unggahan dibatalkan', `<p class="pesan-error">Ada ${r.kesalahan.length} baris yang perlu diperbaiki. <b>Tidak ada yang disimpan.</b> Perbaiki di Excel, lalu unggah lagi.</p>
+        ${tabel(['Baris', 'Tanggal', 'Ruang', 'Nama', 'Alasan', 'Cara memperbaiki'], r.kesalahan.map(k => `<tr><td>${k.no}</td><td>${esc(k.tgl)} ${esc(k.mulai)}</td><td>${esc(k.ruang)}</td><td>${esc(k.nama)}</td><td>${esc(k.alasan)}</td><td>${esc(k.cara)}</td></tr>`))}
+        ${ingat}<div class="baris-tombol" style="margin-top:10px"><button class="btn" type="button" id="unduhSalah">Unduh daftar kesalahan</button></div>`, w => {
+        w.querySelector('#unduhSalah').onclick = () => SIUJI_XLSX.unduh(`Kesalahan unggah pengawas ${hariIni}.xlsx`, [{ nama: 'Kesalahan',
+          kolom: [{ judul: 'Baris Excel', lebar: 11 }, { judul: 'Tanggal', lebar: 12 }, { judul: 'Mulai', lebar: 8 }, { judul: 'Ruang', lebar: 12 }, { judul: 'Nama', lebar: 30 }, { judul: 'Alasan', lebar: 50 }, { judul: 'Cara memperbaiki', lebar: 60 }],
+          baris: r.kesalahan.map(k => [k.no, k.tgl, k.mulai, k.ruang, k.nama, k.alasan, k.cara]) }]);
+      });
+      return;
+    }
+    if (!r.perubahan.length) { pesan('Tidak ada nama pengawas yang berubah.'); return; }
+    modal(`Pratinjau perubahan (${r.perubahan.length} sesi)`, `<p class="petunjuk">Periksa daftar di bawah. Belum ada yang disimpan sampai Anda klik Terapkan.</p>
+      ${tabel(['Baris', 'Tanggal', 'Ruang', 'Mata kuliah', 'Semula', 'Menjadi'], r.perubahan.slice(0, 300).map(p => `<tr><td>${p.no}</td><td>${esc(p.tgl)} ${esc(p.mulai)}</td><td>${esc(p.ruang)}</td><td>${esc(p.mk)}</td><td>${esc(p.dari || '(kosong)')}</td><td><b>${esc(p.ke || '(kosong)')}</b></td></tr>`))}
+      ${r.perubahan.length > 300 ? `<p class="petunjuk">… dan ${r.perubahan.length - 300} sesi lain.</p>` : ''}${ingat}
+      <p class="pesan-error" id="errImpor" hidden></p><div class="baris-tombol" style="margin-top:10px"><button class="btn utama" type="button" id="terapkanImpor">Terapkan ${r.perubahan.length} perubahan</button></div>`, (w, tutup) => {
+      w.querySelector('#terapkanImpor').onclick = async () => {
+        try {
+          const h = await kerjakan(() => API.tulis('pengawas.impor', { baris, terapkan: true }));
+          if (!h.ok) { const e = w.querySelector('#errImpor'); e.textContent = 'Data berubah sejak pratinjau. Unggah ulang berkasnya.'; e.hidden = false; return; }
+          tutup(); pesan(`${h.diterapkan} sesi diperbarui.`);
+          gambarRekap(el, await API.baca('pengawas.rekap', {}));
+        } catch (x) { /* pesan sudah tampil */ }
+      };
+    });
   }
   function unduhRekap(d) {
     if (!window.SIUJI_XLSX) return pesan('Pengunduh Excel belum termuat. Muat ulang halaman.', true);

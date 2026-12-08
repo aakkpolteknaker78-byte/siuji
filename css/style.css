@@ -541,3 +541,8 @@ span.rk-kosong, i.rk-kosong { background: #E24B4A; }
 .penjelasan p, .penjelasan ul { margin: 6px 0; }
 
 .label-edom { margin: 4px 0 6px; padding: 4px 8px; border: 1px dashed #333; font-size: 10.5pt; text-align: center; }
+
+/* Tabel pratinjau / kesalahan unggah pengawas */
+.tabel-impor { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tabel-impor th, .tabel-impor td { border-bottom: 1px solid var(--garis); padding: 6px 8px; text-align: left; vertical-align: top; }
+.tabel-impor thead th { position: sticky; top: 0; background: var(--kartu); font-weight: 600; }
