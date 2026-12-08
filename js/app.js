@@ -113,7 +113,7 @@
   /** Ringkasan Dok 1 / Dok 2 untuk kartu. */
   function ringkasDok(m) {
     if (m.status === ST.TANPA) return '<small>Tanpa cetak</small>';
-    const d1 = m.soal ? `<span class="ok-teks">Dok 1 ✓ v${m.soal.versi}</span>` : '<span class="belum-teks">Dok 1 belum</span>';
+    const d1 = m.soal ? `<span class="ok-teks">Dok 1 ✓ v${m.soal.versi}</span>` : m.dok1_menyusul ? `<span class="belum-teks">${m.dok1_menyusul.pilihan === 'Tidak bersedia' ? 'Tanpa kunci & rubrik' : 'Dok 1 menyusul'}</span>` : '<span class="belum-teks">Dok 1 belum</span>';
     const d2 = m.naskah ? `<span class="ok-teks">Dok 2 ✓ v${m.naskah.versi}</span>` : '<span class="belum-teks">Dok 2 belum</span>';
     return `<small class="ringkas-dok">${d1} · ${d2}</small>`;
   }
@@ -1132,7 +1132,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     if (!m) { el.innerHTML = `<div class="kartu">MK tidak ditemukan atau tidak bisa Anda lihat. <a href="#/tugas">Kembali ke Tugas saya</a></div>`; return; }
     const st = m.status || ST.BELUM;
     const bisaUbah = (m.bisa_kerja || m.bisa_kelola);
-    const bisaSoal = bisaUbah && ([ST.BELUM, ST.REVISI].includes(st) || (!!m.dok1_menyusul && [ST.SESPRODI, ST.KAPRODI, ST.COCOK].includes(st)));
+    const bisaSoal = bisaUbah && ([ST.BELUM, ST.REVISI].includes(st) || !!m.dok1_menyusul);
     const bisaNaskah = bisaUbah && [ST.BELUM, ST.REVISI, ST.NASKAH, ST.NASKAH_FIX].includes(st);
     const bisaAjukan = bisaUbah && [ST.BELUM, ST.REVISI, ST.NASKAH, ST.NASKAH_FIX].includes(st);
     const kq = infoKuota(m);
@@ -1142,7 +1142,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
       <div class="dok-kepala"><h2>Dok 1 · Naskah Ujian Lengkap</h2>${m.soal ? '<span class="lencana hijau">Ada</span>' : '<span class="lencana abu">Belum ada</span>'}</div>
       <p class="petunjuk">Soal + kunci jawaban + rubrik penilaian. PDF atau DOCX.</p>
       ${m.soal ? versiTeks(m.soal) : ''}
-      ${m.dok1_menyusul ? `<p class="info-kuota kuning">Dok 1 menyusul. Lengkapi paling lambat ${esc(m.dok1_menyusul.tenggat)}.</p>` : ''}
+      ${m.dok1_menyusul ? `<p class="info-kuota kuning">${m.dok1_menyusul.pilihan === 'Tidak bersedia' ? 'Dosen menyatakan tidak bersedia memberikan kunci jawaban dan rubrik. Dok 1 tetap bisa diunggah bila berubah pikiran.' : 'Dok 1 menyusul. Lengkapi kunci jawaban dan rubrik paling lambat ' + esc(m.dok1_menyusul.tenggat) + '.'}</p>` : ''}
       <div class="baris-tombol">${bisaSoal ? tb('template', 'Unduh template') + tb('unggah-soal', m.soal ? 'Unggah versi baru' : 'Unggah Dok 1', !m.soal) : ''}${m.soal ? tb('lihat-soal', 'Lihat') : ''}</div>
     </section>`;
     const kartuDok2 = `<section class="kartu dok">
@@ -1157,7 +1157,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
       <p class="petunjuk">${m.soal && m.naskah ? 'Dok 1 dan Dok 2 sudah ada. Periksa sekali lagi, lalu ajukan.' : 'Unggah Dok 1 dan Dok 2 dulu, lalu ajukan. Ujian tanpa cetak boleh langsung diajukan.'}${S.config.batas_soal ? ' Batas: ' + tglWaktuBatas() + '.' : ''}</p>
       <div class="baris-tombol">${tb('ajukan', st === ST.REVISI || st === ST.NASKAH_FIX ? 'Ajukan ulang' : 'Ajukan', true)}</div>
     </section>` : '';
-    const lain = tombolMk(m).filter(b => !/data-aksi="(template|unggah|ajukan|lihat-soal|lihat-naskah)"/.test(b));
+    const lain = tombolMk(m).filter(b => !/data-aksi="(template|unggah|unggah-soal|ajukan|lihat-soal|lihat-naskah)"/.test(b));
     el.innerHTML = `<nav class="jejak" aria-label="Lokasi"><a href="#/${S.menu === 'mk' ? 'mk' : 'tugas'}">${S.menu === 'mk' ? 'Mata kuliah' : 'Tugas saya'}</a> › <b>${esc(m.kode)}</b></nav>
       ${pitaMk(m, 'pita-besar')}
         ${m.ajukan_terlambat || mkTerlambat(m) ? '<span class="lencana merah">Terlambat</span>' : ''}</div>
@@ -1194,7 +1194,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     if ($('#bGabung', el)) $('#bGabung', el).onclick = () => gabungKelasMk(m);
     pasangTunjuk(el, m);
     el.insertAdjacentHTML('beforeend', `<div class="kisi kisi-2" style="margin-top:14px">
-      <section class="kartu" id="pesanMk"><h2>Pesan</h2><div id="pesanIsi" class="petunjuk">Memuat...</div>
+      <section class="kartu" id="pesanMk"><h2>Pesan</h2>${bisaCatatanLabel(m) ? `<form id="fCatatanLabel" class="formulir" novalidate style="margin-bottom:12px"><label>Catatan untuk label cetak, mis. sifat ujian (maks 150 karakter)<input name="teks" maxlength="150" value="${esc(m.catatan_label || '')}"></label><input type="hidden" name="pesan" value="${esc(m.catatan_label_pesan || '')}"><p class="petunjuk">${m.catatan_label ? 'Saat ini: ' + esc(m.catatan_label) : 'Belum ada catatan label.'} Pilih pesan dosen di bawah lalu klik "Jadikan catatan label", atau ketik sendiri.</p><p class="pesan-error" id="errCatatanLabel" hidden></p><div class="baris-tombol"><button class="btn utama" type="submit">Simpan catatan label</button></div></form>` : ''}<div id="pesanIsi" class="petunjuk">Memuat...</div>
         <form id="fPesan" class="formulir" novalidate><label>Tulis pesan<textarea name="isi" rows="2" maxlength="1000"></textarea></label>
         <p class="pesan-error" id="errPesan" hidden></p><div class="baris-tombol"><button class="btn utama" type="submit">Kirim</button></div></form></section>
       <section class="kartu" id="riwayatMk"><h2>Riwayat</h2><div id="riwayatIsi" class="petunjuk">Memuat...</div></section></div>`);
@@ -1204,7 +1204,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
         tampilPesan(d);
       } catch (x) { const t = $('#pesanIsi'); if (t) t.textContent = x.message; }
     };
-    const tampilPesan = d => { const t = $('#pesanIsi'); if (!t) return; t.innerHTML = d.length ? d.map(x => `<p style="margin:0 0 8px;${x.saya ? 'text-align:right' : ''}"><b>${esc(x.nama)}</b> <small>${esc(waktuIndo(x.waktu))}</small><br>${esc(x.isi)}</p>`).join('') : 'Belum ada pesan.'; };
+    const tampilPesan = d => { const t = $('#pesanIsi'); if (!t) return; t.innerHTML = d.length ? d.map(x => `<p style="margin:0 0 8px;${x.saya ? 'text-align:right' : ''}"><b>${esc(x.nama)}</b> <small>${esc(waktuIndo(x.waktu))}</small><br>${esc(x.isi)}</p>${bisaCatatanLabel(m) && !x.saya ? `<button class="btn kecil" type="button" data-jadikan="${esc(x.id)}" data-isi="${esc(x.isi)}" style="margin:-4px 0 8px">Jadikan catatan label</button>` : ''}`).join('') : 'Belum ada pesan.'; };
     $('#fPesan').onsubmit = async e => {
       e.preventDefault();
       const isi = e.target.isi.value.trim(), er = $('#errPesan'); er.hidden = true;
@@ -1212,6 +1212,18 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
       try { await kerjakan(() => API.tulis('pesan.kirim', { idMk, isi })); e.target.isi.value = ''; await muatPesan(); }
       catch (x) { er.textContent = x.message; er.hidden = false; }
     };
+    if (bisaCatatanLabel(m)) {
+      $('#pesanIsi').addEventListener('click', e => {
+        const b = e.target.closest('[data-jadikan]'); if (!b) return;
+        const f = $('#fCatatanLabel'); f.teks.value = String(b.dataset.isi || '').slice(0, 150); f.pesan.value = b.dataset.jadikan;
+      });
+      $('#fCatatanLabel').onsubmit = async e => {
+        e.preventDefault();
+        const f = e.target, er = $('#errCatatanLabel'); er.hidden = true;
+        try { await kerjakan(() => API.tulis('catatan.label', { idMk, teks: f.teks.value, idPesan: f.pesan.value })); pesan('Catatan label disimpan.'); await segarkan(); render(); }
+        catch (x) { er.textContent = x.message; er.hidden = false; }
+      };
+    }
     muatPesan();
     API.baca('mk.riwayat', { idMk }).then(r => { const t = $('#riwayatIsi'); if (!t) return;
       t.innerHTML = r.length ? '<ul class="riwayat">' + r.map(x => `<li><b>${esc(x.aksi)}</b> <small>${esc(waktuIndo(x.waktu))} · ${esc(x.oleh)}</small>${x.catatan ? `<br><small>${esc(x.catatan)}</small>` : ''}</li>`).join('') + '</ul>' : 'Belum ada riwayat.'; })
@@ -1295,7 +1307,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
       <li><span>MK</span><span class="n">${esc(m.kode)}</span></li>
       <li><span>Dosen</span><span class="n">${esc(m.dosen || '—')}</span></li>
       <li><span>Prodi</span><span class="n">${esc(m.prodi)}</span></li>
-      <li><span>Versi Dok 1</span><span class="n">${m.soal ? 'v' + m.soal.versi : '—'}</span></li>
+      <li><span>Versi Dok 1</span><span class="n">${m.soal ? 'v' + m.soal.versi : m.dok1_menyusul ? (m.dok1_menyusul.pilihan === 'Tidak bersedia' ? 'Tanpa kunci & rubrik (pernyataan dosen)' : 'Menyusul, batas ' + esc(m.dok1_menyusul.tenggat)) : '—'}</span></li>
       <li><span>Versi Dok 2</span><span class="n">${m.naskah ? 'v' + m.naskah.versi : '—'}</span></li>
       <li><span>Halaman</span><span class="n">${m.naskah && m.naskah.halaman ? m.naskah.halaman : '—'}</span></li>
     </ul>`;
@@ -1320,7 +1332,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
       <p class="pesan-error" id="errVer" hidden></p>
       <div class="baris-tombol" style="margin-top:10px"><button class="btn utama" type="button" id="btnSetuju">Setujui</button><button class="btn bahaya" type="button" id="btnRevisi">Kembalikan</button></div>`;
     const tengah = `<div class="baris-tombol" style="margin-bottom:8px">
-        <button type="button" class="btn kecil ${S.verJenis === 'soal' ? 'utama' : ''}" data-jenis="soal">Dok 1 · Naskah lengkap${m.soal ? '' : ' (menyusul)'}</button>
+        ${m.soal ? `<button type="button" class="btn kecil ${S.verJenis === 'soal' ? 'utama' : ''}" data-jenis="soal">Dok 1 · Naskah lengkap</button>` : `<span class="lencana kuning">${m.dok1_menyusul && m.dok1_menyusul.pilihan === 'Tidak bersedia' ? 'Tanpa kunci & rubrik (pernyataan dosen)' : 'Dok 1 menyusul'}</span>`}
         ${m.naskah ? `<button type="button" class="btn kecil ${S.verJenis === 'naskah' ? 'utama' : ''}" data-jenis="naskah">Dok 2 · Naskah cetak</button>` : ''}
       </div><div id="pratinjau"></div>`;
     el.innerHTML = tataSplit('Verifikasi naskah ujian', `${antre.length} naskah menunggu tindakan Anda.`,
@@ -1485,6 +1497,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     const st = m.status;
     const btn = [];
     const bisaUnggah = (m.bisa_kerja || m.bisa_kelola) && [ST.BELUM, ST.REVISI, ST.NASKAH_FIX].includes(st);
+    if (!bisaUnggah && m.dok1_menyusul && (m.bisa_kerja || m.bisa_kelola)) btn.push(`<button class="btn kecil utama" data-aksi="unggah-soal" data-id="${esc(m.id_mk)}" type="button">Unggah Dok 1</button>`);
     if (bisaUnggah) {
       btn.push(`<button class="btn kecil" data-aksi="template" data-id="${esc(m.id_mk)}" type="button">Unduh template</button>`);
       btn.push(`<button class="btn kecil" data-aksi="unggah" data-id="${esc(m.id_mk)}" type="button">Unggah dokumen</button>`);
@@ -1857,7 +1870,9 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
         <label>Bentuk ujian<select name="bentuk"><option>Tertulis</option><option>Tanpa cetak</option></select></label>
         <label>Keterangan (wajib untuk tanpa cetak, mis. tugas proyek, presentasi, ujian online)<textarea name="keterangan"></textarea></label>
         <label class="baris-tombol" style="font-weight:600"><input type="checkbox" name="naskahTetap"> Naskah Ujian Cetak sama dengan versi yang sudah pernah diverifikasi</label>
-        ${m.naskah && !m.soal ? `<label class="baris-tombol" style="font-weight:600"><input type="checkbox" name="dok1Menyusul"> Dok 1 menyusul. Saya menyatakan akan melengkapi Dok 1 paling lambat 16 Desember 2026 pukul 16.00 WIB.</label>` : ''}
+        ${m.naskah && !m.soal ? `<fieldset class="pilihan-dok1" style="border:1px solid var(--garis,#ccc);border-radius:10px;padding:10px 12px"><legend style="font-weight:600">Dok 1 (kunci jawaban dan rubrik) belum diunggah. Pilih salah satu:</legend>
+          <label class="baris-tombol"><input type="radio" name="dok1Pilihan" value="menyusul"> Saya akan membuat kunci jawaban dan rubrik, lalu melengkapi Dok 1 paling lambat 21 Desember 2026 pukul 16.00 WIB.</label>
+          <label class="baris-tombol"><input type="radio" name="dok1Pilihan" value="tidak"> Saya tidak bersedia memberikan kunci jawaban dan rubrik.</label></fieldset>` : ''}
         <label ${(() => { const kq = infoKuota(m); return kq && kq.kelas === 'kuning' && m.lembar_izin !== 'Menunggu' ? '' : 'hidden'; })()}>Alasan kelebihan lembar (dikirim ke Subbag AAKK untuk disetujui)<textarea name="alasanLembar"></textarea></label>
         <p class="pesan-error" id="errAjukan" hidden></p>
         <div class="baris-tombol"><button class="btn utama" type="submit">Ajukan sekarang</button></div>
@@ -1866,7 +1881,9 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
         e.preventDefault();
         const f = e.target;
         try {
-          const r = await kerjakan(() => API.tulis('ajukan', { idMk: m.id_mk, bentuk: f.bentuk.value, keterangan: f.keterangan.value, naskahTetap: f.naskahTetap.checked, alasanLembar: f.alasanLembar.value, dok1Menyusul: !!(f.dok1Menyusul && f.dok1Menyusul.checked) }));
+          const pd = f.querySelector('input[name="dok1Pilihan"]:checked'), pilihDok1 = pd ? pd.value : '';
+          if (f.bentuk.value === 'Tertulis' && m.naskah && !m.soal && !pilihDok1) { $('#errAjukan').textContent = 'Pilih salah satu pernyataan Dok 1.'; $('#errAjukan').hidden = false; return; }
+          const r = await kerjakan(() => API.tulis('ajukan', { idMk: m.id_mk, bentuk: f.bentuk.value, keterangan: f.keterangan.value, naskahTetap: f.naskahTetap.checked, alasanLembar: f.alasanLembar.value, dok1Menyusul: pilihDok1 }));
           tutup();
           if (r && r.menunggu_izin) pesan('Jumlah lembar melebihi kuota. Menunggu persetujuan Subbag AAKK.');
           else pesan('Pengajuan terkirim.');
@@ -1975,6 +1992,10 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     });
   }
 
+  function bisaCatatanLabel(m) {
+    const u = S.user || {};
+    return !!(u.superAdmin || u.admin || (u.roles || []).some(r => (r.peran === 'Admin Prodi' || r.peran === 'Sesprodi') && r.prodi === m.prodi));
+  }
   function bisaSiapAmplop(m) {
     return (S.user.roles || []).some(r => r.peran === 'Admin Prodi' && r.prodi === m.prodi) || S.user.superAdmin;
   }
@@ -2037,6 +2058,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     const namaMk = m.kelas.length > 1 ? `${m.nama} (${k.kelas})` : m.nama;
     const baris = [['Mata Kuliah', namaMk], ['Dosen Pengampu', m.dosen], ['Program Studi', m.prodi], ['Semester', semesterLabel(m.semester_ke)],
       ['Hari, Tanggal', tglLabel(k.tgl)], ['Jam/Ruang', `${jam} / ${ruangLabel(k.ruang)}`]];
+    if (m.catatan_label) baris.push(['Catatan Dosen', m.catatan_label]);
     return `<section class="label-ujian"><div class="kop"><img src="img/logo-terang.png" alt=""><div><div>KEMENTERIAN KETENAGAKERJAAN RI</div><div>SEKRETARIAT JENDERAL</div><div>POLITEKNIK KETENAGAKERJAAN</div></div></div>
       <div class="judul"><div>${esc(judul)}</div><div>${esc(ta)}</div></div>
       <div class="isi-label"><table>${baris.map(([a, b]) => `<tr><th>${esc(a)}</th><td>:</td><td>${esc(b)}</td></tr>`).join('')}</table>
