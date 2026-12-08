@@ -1132,7 +1132,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     if (!m) { el.innerHTML = `<div class="kartu">MK tidak ditemukan atau tidak bisa Anda lihat. <a href="#/tugas">Kembali ke Tugas saya</a></div>`; return; }
     const st = m.status || ST.BELUM;
     const bisaUbah = (m.bisa_kerja || m.bisa_kelola);
-    const bisaSoal = bisaUbah && [ST.BELUM, ST.REVISI].includes(st);
+    const bisaSoal = bisaUbah && ([ST.BELUM, ST.REVISI].includes(st) || (!!m.dok1_menyusul && [ST.SESPRODI, ST.KAPRODI, ST.COCOK].includes(st)));
     const bisaNaskah = bisaUbah && [ST.BELUM, ST.REVISI, ST.NASKAH, ST.NASKAH_FIX].includes(st);
     const bisaAjukan = bisaUbah && [ST.BELUM, ST.REVISI, ST.NASKAH, ST.NASKAH_FIX].includes(st);
     const kq = infoKuota(m);
@@ -1142,6 +1142,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
       <div class="dok-kepala"><h2>Dok 1 · Naskah Ujian Lengkap</h2>${m.soal ? '<span class="lencana hijau">Ada</span>' : '<span class="lencana abu">Belum ada</span>'}</div>
       <p class="petunjuk">Soal + kunci jawaban + rubrik penilaian. PDF atau DOCX.</p>
       ${m.soal ? versiTeks(m.soal) : ''}
+      ${m.dok1_menyusul ? `<p class="info-kuota kuning">Dok 1 menyusul. Lengkapi paling lambat ${esc(m.dok1_menyusul.tenggat)}.</p>` : ''}
       <div class="baris-tombol">${bisaSoal ? tb('template', 'Unduh template') + tb('unggah-soal', m.soal ? 'Unggah versi baru' : 'Unggah Dok 1', !m.soal) : ''}${m.soal ? tb('lihat-soal', 'Lihat') : ''}</div>
     </section>`;
     const kartuDok2 = `<section class="kartu dok">
@@ -1309,7 +1310,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     if (!antre.length) { el.innerHTML = `<div class="salam"><div><h1>Verifikasi</h1><p>Tidak ada naskah yang menunggu verifikasi Anda.</p></div></div>`; return; }
     const m = antre.find(x => x.id_mk === S.pilihVer) || antre[0];
     S.pilihVer = m.id_mk;
-    S.verJenis = S.verJenis === 'naskah' && m.naskah ? 'naskah' : 'soal';
+    S.verJenis = m.naskah && (S.verJenis === 'naskah' || !m.soal) ? 'naskah' : 'soal';
     const pemeriksa = m.tahap_saya === 'Sesprodi' || m.peran_verif === 'pemeriksa';   // Kaprodi menggantikan Sesprodi bila tahap Sesprodi dilewati
     const butir = pemeriksa ? S.butir : [];
     const kanan = `<h2>Metadata naskah</h2>${metadataHtml(m)}
@@ -1319,7 +1320,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
       <p class="pesan-error" id="errVer" hidden></p>
       <div class="baris-tombol" style="margin-top:10px"><button class="btn utama" type="button" id="btnSetuju">Setujui</button><button class="btn bahaya" type="button" id="btnRevisi">Kembalikan</button></div>`;
     const tengah = `<div class="baris-tombol" style="margin-bottom:8px">
-        <button type="button" class="btn kecil ${S.verJenis === 'soal' ? 'utama' : ''}" data-jenis="soal">Dok 1 · Naskah lengkap</button>
+        <button type="button" class="btn kecil ${S.verJenis === 'soal' ? 'utama' : ''}" data-jenis="soal">Dok 1 · Naskah lengkap${m.soal ? '' : ' (menyusul)'}</button>
         ${m.naskah ? `<button type="button" class="btn kecil ${S.verJenis === 'naskah' ? 'utama' : ''}" data-jenis="naskah">Dok 2 · Naskah cetak</button>` : ''}
       </div><div id="pratinjau"></div>`;
     el.innerHTML = tataSplit('Verifikasi naskah ujian', `${antre.length} naskah menunggu tindakan Anda.`,
@@ -1856,6 +1857,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
         <label>Bentuk ujian<select name="bentuk"><option>Tertulis</option><option>Tanpa cetak</option></select></label>
         <label>Keterangan (wajib untuk tanpa cetak, mis. tugas proyek, presentasi, ujian online)<textarea name="keterangan"></textarea></label>
         <label class="baris-tombol" style="font-weight:600"><input type="checkbox" name="naskahTetap"> Naskah Ujian Cetak sama dengan versi yang sudah pernah diverifikasi</label>
+        ${m.naskah && !m.soal ? `<label class="baris-tombol" style="font-weight:600"><input type="checkbox" name="dok1Menyusul"> Dok 1 menyusul. Saya menyatakan akan melengkapi Dok 1 paling lambat 16 Desember 2026 pukul 16.00 WIB.</label>` : ''}
         <label ${(() => { const kq = infoKuota(m); return kq && kq.kelas === 'kuning' && m.lembar_izin !== 'Menunggu' ? '' : 'hidden'; })()}>Alasan kelebihan lembar (dikirim ke Subbag AAKK untuk disetujui)<textarea name="alasanLembar"></textarea></label>
         <p class="pesan-error" id="errAjukan" hidden></p>
         <div class="baris-tombol"><button class="btn utama" type="submit">Ajukan sekarang</button></div>
@@ -1864,7 +1866,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
         e.preventDefault();
         const f = e.target;
         try {
-          const r = await kerjakan(() => API.tulis('ajukan', { idMk: m.id_mk, bentuk: f.bentuk.value, keterangan: f.keterangan.value, naskahTetap: f.naskahTetap.checked, alasanLembar: f.alasanLembar.value }));
+          const r = await kerjakan(() => API.tulis('ajukan', { idMk: m.id_mk, bentuk: f.bentuk.value, keterangan: f.keterangan.value, naskahTetap: f.naskahTetap.checked, alasanLembar: f.alasanLembar.value, dok1Menyusul: !!(f.dok1Menyusul && f.dok1Menyusul.checked) }));
           tutup();
           if (r && r.menunggu_izin) pesan('Jumlah lembar melebihi kuota. Menunggu persetujuan Subbag AAKK.');
           else pesan('Pengajuan terkirim.');
