@@ -2022,17 +2022,25 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
   }
   function gambarPaket(wadah, daftar) {
     if (!daftar.length) { wadah.innerHTML = '<p class="petunjuk">Belum ada paket. Buat paket setelah MK berstatus Siap Cetak.</p>'; return; }
-    wadah.innerHTML = `<div class="tabel-wrap"><table><thead><tr><th>Paket</th><th>Status</th><th class="angka-kanan">MK</th><th class="angka-kanan">Eksemplar</th><th>Aksi</th></tr></thead><tbody>
+    const lamaBelum = daftar.filter(p => !/^P-/.test(p.paket_id) && !['Sudah dicetak', 'Digabung'].includes(p.status));
+    wadah.innerHTML = `<p class="petunjuk">Satu paket per tanggal ujian (mis. P-15DES). MK Siap Cetak yang ditambahkan masuk ke paket tanggal ujiannya selama paket itu belum dicetak.</p>
+      ${lamaBelum.length ? `<div class="info-kuota kuning" style="margin-bottom:10px">Ada ${lamaBelum.length} paket lama (${lamaBelum.map(p => esc(p.paket_id)).join(', ')}) yang belum dicetak. <button class="btn kecil utama" type="button" id="gabungPaket">Gabungkan per tanggal ujian</button></div>` : ''}
+      <div class="tabel-wrap"><table><thead><tr><th>Paket</th><th>Status</th><th class="angka-kanan">MK</th><th class="angka-kanan">Eksemplar</th><th>Aksi</th></tr></thead><tbody>
       ${daftar.map(p => `<tr>
         <td><b>${esc(p.paket_id)}</b><br><small>${waktuIndo(p.dibuat_waktu)}</small></td>
-        <td>${p.status === 'Sudah dicetak' ? '<span class="lencana hijau">Sudah dicetak</span>' : '<span class="lencana kuning">Dibuat</span>'}</td>
+        <td>${p.status === 'Sudah dicetak' ? '<span class="lencana hijau">Sudah dicetak</span>' : p.status === 'Digabung' ? '<span class="lencana abu">Digabung</span>' : '<span class="lencana kuning">Dibuat</span>'}</td>
         <td class="angka-kanan">${p.jumlah_mk}</td>
         <td class="angka-kanan">${p.jml_eksemplar}</td>
         <td><div class="baris-tombol">
           ${p.folder_url ? `<a class="btn kecil" href="${esc(p.folder_url)}" target="_blank" rel="noopener">Buka folder</a>` : ''}
-          ${p.status !== 'Sudah dicetak' ? `<button class="btn kecil utama" type="button" data-cetak="${esc(p.paket_id)}">Tandai dicetak</button>` : ''}
+          ${!['Sudah dicetak', 'Digabung'].includes(p.status) ? `<button class="btn kecil utama" type="button" data-cetak="${esc(p.paket_id)}">Tandai dicetak</button>` : ''}
         </div></td></tr>`).join('')}
       </tbody></table></div>`;
+    if ($('#gabungPaket', wadah)) $('#gabungPaket', wadah).onclick = async () => {
+      if (!confirm('Gabungkan paket lama yang belum dicetak ke paket per tanggal ujian? Folder lama ditandai "(digabung)" dan akses percetakan ke folder lama dicabut.')) return;
+      try { const r = await kerjakan(() => API.tulis('paket.gabung', {})); pesan(`Digabung ke ${r.ke.map(h => h.paket).join(', ')}.`); await segarkan(); render(); }
+      catch (x) { /* pesan sudah tampil */ }
+    };
     $$('[data-cetak]', wadah).forEach(b => b.onclick = async () => {
       if (!confirm('Tandai ' + b.dataset.cetak + ' sudah dicetak? Akses percetakan akan dicabut.')) return;
       try { await kerjakan(() => API.tulis('paket.dicetak', { paketId: b.dataset.cetak })); pesan('Paket ditandai dicetak.'); await segarkan(); render(); }
@@ -2287,7 +2295,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     try {
       const r = await kerjakan(() => API.tulis('paket.buat', { idMks }));
       poolPilih = null;
-      pesan(`Paket dibuat: ${r.mk || 0} MK.`);
+      pesan(`${r.mk || 0} MK masuk ke paket ${r.paket || ''}.`);
       await segarkan(); render();
     } catch (x) { /* pesan sudah tampil */ }
   }
