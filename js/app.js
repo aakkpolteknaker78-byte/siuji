@@ -113,7 +113,7 @@
   /** Ringkasan Dok 1 / Dok 2 untuk kartu. */
   function ringkasDok(m) {
     if (m.status === ST.TANPA) return '<small>Tanpa cetak</small>';
-    const d1 = m.soal ? `<span class="ok-teks">Dok 1 ✓ v${m.soal.versi}</span>` : m.dok1_menyusul ? `<span class="belum-teks">${m.dok1_menyusul.pilihan === 'Tidak bersedia' ? 'Tanpa kunci & rubrik' : 'Dok 1 menyusul'}</span>` : '<span class="belum-teks">Dok 1 belum</span>';
+    const d1 = m.soal ? `<span class="ok-teks">Dok 1 ✓ v${m.soal.versi}</span>` : m.dok1_menyusul ? `<span class="belum-teks">${m.dok1_menyusul.pilihan !== 'Menyusul' ? 'Belum bersedia (kunci & rubrik)' : 'Dok 1 menyusul'}</span>` : '<span class="belum-teks">Dok 1 belum</span>';
     const d2 = m.naskah ? `<span class="ok-teks">Dok 2 ✓ v${m.naskah.versi}</span>` : '<span class="belum-teks">Dok 2 belum</span>';
     return `<small class="ringkas-dok">${d1} · ${d2}</small>`;
   }
@@ -1138,23 +1138,31 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     const kq = infoKuota(m);
     const versiTeks = v => `<p class="petunjuk">Versi ${v.versi || 1} · ${esc(v.nama || '')} · ${waktuIndo(v.waktu)}</p>`;
     const tb = (aksi, label, utama) => `<button class="btn kecil${utama ? ' utama' : ''}" type="button" data-aksi="${aksi}" data-id="${esc(m.id_mk)}">${label}</button>`;
+    const bisaPernyataan = bisaUbah && !m.soal && st !== ST.TANPA;
+    const pil = m.dok1_menyusul ? m.dok1_menyusul.pilihan : '';
     const kartuDok1 = `<section class="kartu dok">
-      <div class="dok-kepala"><h2>Dok 1 · Naskah Ujian Lengkap</h2>${m.soal ? '<span class="lencana hijau">Ada</span>' : '<span class="lencana abu">Belum ada</span>'}</div>
+      <div class="dok-kepala"><h2>Dok 1 · Naskah Ujian Lengkap</h2>${m.soal ? '<span class="lencana hijau">Ada</span>' : pil ? '<span class="lencana kuning">Pernyataan</span>' : '<span class="lencana abu">Belum ada</span>'}</div>
       <p class="petunjuk">Soal + kunci jawaban + rubrik penilaian. PDF atau DOCX.</p>
       ${m.soal ? versiTeks(m.soal) : ''}
-      ${m.dok1_menyusul ? `<p class="info-kuota kuning">${m.dok1_menyusul.pilihan === 'Tidak bersedia' ? 'Dosen menyatakan tidak bersedia memberikan kunci jawaban dan rubrik. Dok 1 tetap bisa diunggah bila berubah pikiran.' : 'Dok 1 menyusul. Lengkapi kunci jawaban dan rubrik paling lambat ' + esc(m.dok1_menyusul.tenggat) + '.'}</p>` : ''}
-      <div class="baris-tombol">${bisaSoal ? tb('template', 'Unduh template') + tb('unggah-soal', m.soal ? 'Unggah versi baru' : 'Unggah Dok 1', !m.soal) : ''}${m.soal ? tb('lihat-soal', 'Lihat') : ''}</div>
+      ${bisaSoal ? `<p class="petunjuk" style="margin-bottom:4px"><b>① Unduh template</b>: isi soal, kunci jawaban, dan rubrik.</p><div class="baris-tombol">${tb('template', 'Unduh template')}</div>
+      <p class="petunjuk" style="margin:10px 0 4px"><b>② ${m.soal ? 'Unggah versi baru bila ada perbaikan' : 'Unggah Dok 1'}</b>${bisaPernyataan ? ', atau pilih pernyataan di bawah' : ''}:</p>` : ''}
+      <div class="baris-tombol">${bisaSoal ? tb('unggah-soal', m.soal ? 'Unggah versi baru' : 'Unggah Dok 1', !m.soal && !pil) : ''}${m.soal ? tb('lihat-soal', 'Lihat') : ''}</div>
+      ${bisaPernyataan ? `<div class="pilihan-dok1" style="margin-top:10px;border:1px solid var(--garis);border-radius:10px;padding:10px 12px">
+        <label class="baris-tombol"><input type="checkbox" data-pernyataan="menyusul" data-id="${esc(m.id_mk)}" ${pil === 'Menyusul' ? 'checked' : ''}> Kunci jawaban dan rubrik akan diserahkan paling lambat <b>21 Desember 2026 pukul 16.00 WIB</b></label>
+        <label class="baris-tombol"><input type="checkbox" data-pernyataan="belum" data-id="${esc(m.id_mk)}" ${pil && pil !== 'Menyusul' ? 'checked' : ''}> <b>Belum bersedia</b> memberikan kunci jawaban dan rubrik</label>
+        <p class="petunjuk" style="margin:4px 0 0">${pil ? '✓ Tersimpan. Silakan lanjut unggah Dok 2, lalu Ajukan. Hapus centang untuk membatalkan.' : 'Centang salah satu bila Dok 1 belum diunggah, lalu lanjut ke Dok 2.'}</p></div>`
+      : (!m.soal && pil ? `<p class="info-kuota kuning">${pil === 'Menyusul' ? 'Kunci jawaban dan rubrik menyusul, paling lambat ' + esc(m.dok1_menyusul.tenggat) + '.' : 'Dosen belum bersedia memberikan kunci jawaban dan rubrik.'}</p>` : '')}
     </section>`;
     const kartuDok2 = `<section class="kartu dok">
       <div class="dok-kepala"><h2>Dok 2 · Naskah Ujian Cetak</h2>${m.naskah ? '<span class="lencana hijau">Ada</span>' : '<span class="lencana abu">Belum ada</span>'}</div>
-      <p class="petunjuk">Soal saja, tanpa kunci jawaban dan rubrik. PDF A4. Dok 2 inilah yang dicetak.</p>
+      <p class="petunjuk">Soal saja, tanpa kunci jawaban dan rubrik. PDF A4. Dok 2 inilah yang dicetak. Pakai template yang sama, hapus kunci dan rubrik, lalu simpan sebagai PDF.</p>
       ${m.naskah ? versiTeks(m.naskah) : ''}
       ${m.naskah && m.naskah.ganti_admin ? `<p class="petunjuk"><span class="lencana kuning">Diganti Admin</span> ${esc(m.naskah.ganti_admin)}</p>` : ''}
       ${kq ? `<p class="info-kuota ${kq.kelas}">${esc(kq.teks)}</p>` : ''}
       <div class="baris-tombol">${bisaNaskah ? tb('unggah-naskah', m.naskah ? 'Unggah versi baru' : 'Unggah Dok 2', !m.naskah && !!m.soal) : ''}${m.naskah && m.bisa_buka ? tb('lihat-naskah', 'Lihat') : ''}${m.naskah && adminGantiDok2(m) ? tb('ganti-dok2-admin', 'Unggah Dok 2 pengganti') : ''}</div>
     </section>`;
     const blokAjukan = bisaAjukan ? `<section class="kartu ajukan-blok">
-      <p class="petunjuk">${m.soal && m.naskah ? 'Dok 1 dan Dok 2 sudah ada. Periksa sekali lagi, lalu ajukan.' : 'Unggah Dok 1 dan Dok 2 dulu, lalu ajukan. Ujian tanpa cetak boleh langsung diajukan.'}${S.config.batas_soal ? ' Batas: ' + tglWaktuBatas() + '.' : ''}</p>
+      <p class="petunjuk">${m.soal && m.naskah ? 'Dok 1 dan Dok 2 sudah ada. Periksa sekali lagi, lalu ajukan.' : m.naskah && m.dok1_menyusul ? 'Dok 2 sudah ada dan pernyataan Dok 1 sudah dipilih. Periksa sekali lagi, lalu ajukan.' : 'Unggah Dok 1 (atau pilih pernyataan) dan Dok 2, lalu ajukan. Ujian tanpa cetak boleh langsung diajukan.'}${S.config.batas_soal ? ' Batas: ' + tglWaktuBatas() + '.' : ''}</p>
       <div class="baris-tombol">${tb('ajukan', st === ST.REVISI || st === ST.NASKAH_FIX ? 'Ajukan ulang' : 'Ajukan', true)}</div>
     </section>` : '';
     const lain = tombolMk(m).filter(b => !/data-aksi="(template|unggah|unggah-soal|ajukan|lihat-soal|lihat-naskah)"/.test(b));
@@ -1186,6 +1194,13 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
         </section>
       </div>`;
     $$('[data-aksi]', el).forEach(b => b.onclick = () => aksiMk(b.dataset.aksi, b.dataset.id));
+    $$('[data-pernyataan]', el).forEach(cb => cb.onchange = async () => {
+      const pilihan = cb.checked ? cb.dataset.pernyataan : '';
+      $$('[data-pernyataan]', el).forEach(x => { if (x !== cb) x.checked = false; });
+      try { await kerjakan(() => API.tulis('dok1.pernyataan', { idMk: cb.dataset.id, pilihan })); pesan(pilihan ? 'Pernyataan Dok 1 tersimpan.' : 'Pernyataan Dok 1 dihapus.'); }
+      catch (x) { /* pesan galat sudah tampil */ }
+      await segarkan(); render();
+    });
     $$('[data-ubah-kelas]', el).forEach(b => b.onclick = () => formDosenKelas(m, b.dataset.ubahKelas));
     if ($('#bPisah', el)) $('#bPisah', el).onclick = () => formPisahKelas(m);
     if ($('#bKlaim', el)) $('#bKlaim', el).onclick = () => formKlaim(m, false);
@@ -1307,7 +1322,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
       <li><span>MK</span><span class="n">${esc(m.kode)}</span></li>
       <li><span>Dosen</span><span class="n">${esc(m.dosen || '—')}</span></li>
       <li><span>Prodi</span><span class="n">${esc(m.prodi)}</span></li>
-      <li><span>Versi Dok 1</span><span class="n">${m.soal ? 'v' + m.soal.versi : m.dok1_menyusul ? (m.dok1_menyusul.pilihan === 'Tidak bersedia' ? 'Tanpa kunci & rubrik (pernyataan dosen)' : 'Menyusul, batas ' + esc(m.dok1_menyusul.tenggat)) : '—'}</span></li>
+      <li><span>Versi Dok 1</span><span class="n">${m.soal ? 'v' + m.soal.versi : m.dok1_menyusul ? (m.dok1_menyusul.pilihan !== 'Menyusul' ? 'Belum bersedia memberikan kunci & rubrik' : 'Menyusul, batas ' + esc(m.dok1_menyusul.tenggat)) : '—'}</span></li>
       <li><span>Versi Dok 2</span><span class="n">${m.naskah ? 'v' + m.naskah.versi : '—'}</span></li>
       <li><span>Halaman</span><span class="n">${m.naskah && m.naskah.halaman ? m.naskah.halaman : '—'}</span></li>
     </ul>`;
@@ -1332,7 +1347,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
       <p class="pesan-error" id="errVer" hidden></p>
       <div class="baris-tombol" style="margin-top:10px"><button class="btn utama" type="button" id="btnSetuju">Setujui</button><button class="btn bahaya" type="button" id="btnRevisi">Kembalikan</button></div>`;
     const tengah = `<div class="baris-tombol" style="margin-bottom:8px">
-        ${m.soal ? `<button type="button" class="btn kecil ${S.verJenis === 'soal' ? 'utama' : ''}" data-jenis="soal">Dok 1 · Naskah lengkap</button>` : `<span class="lencana kuning">${m.dok1_menyusul && m.dok1_menyusul.pilihan === 'Tidak bersedia' ? 'Tanpa kunci & rubrik (pernyataan dosen)' : 'Dok 1 menyusul'}</span>`}
+        ${m.soal ? `<button type="button" class="btn kecil ${S.verJenis === 'soal' ? 'utama' : ''}" data-jenis="soal">Dok 1 · Naskah lengkap</button>` : `<span class="lencana kuning">${m.dok1_menyusul && m.dok1_menyusul.pilihan !== 'Menyusul' ? 'Belum bersedia memberikan kunci & rubrik' : 'Dok 1 menyusul'}</span>`}
         ${m.naskah ? `<button type="button" class="btn kecil ${S.verJenis === 'naskah' ? 'utama' : ''}" data-jenis="naskah">Dok 2 · Naskah cetak</button>` : ''}
       </div><div id="pratinjau"></div>`;
     el.innerHTML = tataSplit('Verifikasi naskah ujian', `${antre.length} naskah menunggu tindakan Anda.`,
@@ -1870,9 +1885,7 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
         <label>Bentuk ujian<select name="bentuk"><option>Tertulis</option><option>Tanpa cetak</option></select></label>
         <label>Keterangan (wajib untuk tanpa cetak, mis. tugas proyek, presentasi, ujian online)<textarea name="keterangan"></textarea></label>
         <label class="baris-tombol" style="font-weight:600"><input type="checkbox" name="naskahTetap"> Naskah Ujian Cetak sama dengan versi yang sudah pernah diverifikasi</label>
-        ${m.naskah && !m.soal ? `<fieldset class="pilihan-dok1" style="border:1px solid var(--garis,#ccc);border-radius:10px;padding:10px 12px"><legend style="font-weight:600">Dok 1 (kunci jawaban dan rubrik) belum diunggah. Pilih salah satu:</legend>
-          <label class="baris-tombol"><input type="radio" name="dok1Pilihan" value="menyusul"> Saya akan membuat kunci jawaban dan rubrik, lalu melengkapi Dok 1 paling lambat 21 Desember 2026 pukul 16.00 WIB.</label>
-          <label class="baris-tombol"><input type="radio" name="dok1Pilihan" value="tidak"> Saya tidak bersedia memberikan kunci jawaban dan rubrik.</label></fieldset>` : ''}
+        
         <label ${(() => { const kq = infoKuota(m); return kq && kq.kelas === 'kuning' && m.lembar_izin !== 'Menunggu' ? '' : 'hidden'; })()}>Alasan kelebihan lembar (dikirim ke Subbag AAKK untuk disetujui)<textarea name="alasanLembar"></textarea></label>
         <p class="pesan-error" id="errAjukan" hidden></p>
         <div class="baris-tombol"><button class="btn utama" type="submit">Ajukan sekarang</button></div>
@@ -1881,9 +1894,8 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
         e.preventDefault();
         const f = e.target;
         try {
-          const pd = f.querySelector('input[name="dok1Pilihan"]:checked'), pilihDok1 = pd ? pd.value : '';
-          if (f.bentuk.value === 'Tertulis' && m.naskah && !m.soal && !pilihDok1) { $('#errAjukan').textContent = 'Pilih salah satu pernyataan Dok 1.'; $('#errAjukan').hidden = false; return; }
-          const r = await kerjakan(() => API.tulis('ajukan', { idMk: m.id_mk, bentuk: f.bentuk.value, keterangan: f.keterangan.value, naskahTetap: f.naskahTetap.checked, alasanLembar: f.alasanLembar.value, dok1Menyusul: pilihDok1 }));
+          if (f.bentuk.value === 'Tertulis' && m.naskah && !m.soal && !m.dok1_menyusul) { $('#errAjukan').textContent = 'Unggah Dok 1 atau pilih pernyataan di kartu Dok 1.'; $('#errAjukan').hidden = false; return; }
+          const r = await kerjakan(() => API.tulis('ajukan', { idMk: m.id_mk, bentuk: f.bentuk.value, keterangan: f.keterangan.value, naskahTetap: f.naskahTetap.checked, alasanLembar: f.alasanLembar.value, dok1Menyusul: '' }));
           tutup();
           if (r && r.menunggu_izin) pesan('Jumlah lembar melebihi kuota. Menunggu persetujuan Subbag AAKK.');
           else pesan('Pengajuan terkirim.');
@@ -2487,15 +2499,15 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     m.orang.forEach(o => {
       const tgls = Object.keys(o.hari).sort();
       if (!tgls.length) { baris.push([o.nama, o.jenis, o.unit, '', '', '', '', '', '(belum dijadwalkan)', '', 0, '']); return; }
-      tgls.forEach(t => o.hari[t].slice().sort((a, b) => a.mulai.localeCompare(b.mulai)).forEach(x => baris.push([o.nama, o.jenis, o.unit, t, hariNama(t), x.mulai, x.selesai, x.ruang, x.mk, x.kelas || '', o.hari[t].length, x.pengampu ? 'Ya' : ''])));
+      tgls.forEach(t => o.hari[t].slice().sort((a, b) => a.mulai.localeCompare(b.mulai)).forEach(x => baris.push([o.nama, o.jenis, o.unit, t, hariNama(t), x.mulai, x.selesai, x.ruang, x.prodi || '', x.kode || '', x.mk, x.kelas || '', o.hari[t].length, x.pengampu ? 'Ya' : ''])));
     });
     const tgl = m.tanggal;
     return [
-      { nama: 'Per orang per hari', kolom: [{ judul: 'Nama', lebar: 30 }, { judul: 'Jenis', lebar: 9 }, { judul: 'Unit/prodi', lebar: 16 }, { judul: 'Tanggal', lebar: 12 }, { judul: 'Hari', lebar: 18 }, { judul: 'Mulai', lebar: 8 }, { judul: 'Selesai', lebar: 8 }, { judul: 'Ruang', lebar: 12 }, { judul: 'Mata kuliah', lebar: 34 }, { judul: 'Kelas', lebar: 10 }, { judul: 'Sesi hari itu', lebar: 13 }, { judul: 'Pengampu MK', lebar: 12 }], baris },
+      { nama: 'Per orang per hari', kolom: [{ judul: 'Nama', lebar: 30 }, { judul: 'Jenis', lebar: 9 }, { judul: 'Unit/prodi', lebar: 16 }, { judul: 'Tanggal', lebar: 12 }, { judul: 'Hari', lebar: 18 }, { judul: 'Mulai', lebar: 8 }, { judul: 'Selesai', lebar: 8 }, { judul: 'Ruang', lebar: 12 }, { judul: 'Prodi', lebar: 12 }, { judul: 'Kode MK', lebar: 10 }, { judul: 'Mata kuliah', lebar: 34 }, { judul: 'Kelas', lebar: 10 }, { judul: 'Sesi hari itu', lebar: 13 }, { judul: 'Pengampu MK', lebar: 12 }], baris },
       { nama: 'Matriks', kolom: [{ judul: 'Nama', lebar: 30 }, { judul: 'Jenis', lebar: 9 }, { judul: 'Unit/prodi', lebar: 16 }].concat(tgl.map(t => ({ judul: t, lebar: 26 })), [{ judul: 'Jumlah hari', lebar: 12 }, { judul: 'Jumlah sesi', lebar: 12 }]),
-        baris: m.orang.map(o => [o.nama, o.jenis, o.unit].concat(tgl.map(t => (o.hari[t] || []).slice().sort((a, b) => a.mulai.localeCompare(b.mulai)).map(x => `${x.pengampu ? '★ ' : ''}${x.ruang} ${x.mulai}-${x.selesai} ${x.mk}`).join(' | ')), [Object.keys(o.hari).length, o.jml])) },
+        baris: m.orang.map(o => [o.nama, o.jenis, o.unit].concat(tgl.map(t => (o.hari[t] || []).slice().sort((a, b) => a.mulai.localeCompare(b.mulai)).map(x => `${x.pengampu ? '★ ' : ''}${x.ruang} ${x.mulai}-${x.selesai} · ${[x.prodi, x.kode].filter(Boolean).join(' ')} ${x.mk}`).join(' | ')), [Object.keys(o.hari).length, o.jml])) },
       { nama: 'Belum dijadwalkan', kolom: [{ judul: 'Nama', lebar: 30 }, { judul: 'Jenis', lebar: 9 }, { judul: 'Unit/prodi', lebar: 16 }, { judul: 'Sesi per hari', lebar: 14 }], baris: m.orang.filter(o => !o.jml).map(o => [o.nama, o.jenis, o.unit, o.sesi_tetap ? o.sesi_tetap + ' sesi' : 'otomatis']) },
-      { nama: 'Ruang tanpa pengawas', kolom: [{ judul: 'Tanggal', lebar: 12 }, { judul: 'Mulai', lebar: 8 }, { judul: 'Selesai', lebar: 8 }, { judul: 'Ruang', lebar: 12 }, { judul: 'Mata kuliah', lebar: 34 }, { judul: 'Kelas', lebar: 10 }], baris: d.jadwal.filter(j => !j.pengawas).map(j => [j.tgl, j.mulai, j.selesai, j.ruang, j.mk, j.kelas]) },
+      { nama: 'Ruang tanpa pengawas', kolom: [{ judul: 'Tanggal', lebar: 12 }, { judul: 'Mulai', lebar: 8 }, { judul: 'Selesai', lebar: 8 }, { judul: 'Ruang', lebar: 12 }, { judul: 'Prodi', lebar: 12 }, { judul: 'Kode MK', lebar: 10 }, { judul: 'Mata kuliah', lebar: 34 }, { judul: 'Kelas', lebar: 10 }], baris: d.jadwal.filter(j => !j.pengawas).map(j => [j.tgl, j.mulai, j.selesai, j.ruang, j.prodi || '', j.kode || '', j.mk, j.kelas]) },
     ];
   }
   /** Cetak rekap pengawas: 'daftar' (per orang per hari) atau 'matriks' (nama × tanggal). Mengikuti filter di layar. */
@@ -2536,8 +2548,8 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     const hariIni = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
     const nm = `Edit pengawas ${(d.periode || '').replace(/\//g, '-').replace(/[^\w .-]+/g, '')} ${hariIni}.xlsx`.replace(/\s+/g, ' ');
     SIUJI_XLSX.unduh(nm, [
-      { nama: 'Jadwal', kolom: [{ judul: 'ID sesi', lebar: 26 }, { judul: 'Tanggal', lebar: 12 }, { judul: 'Mulai', lebar: 8 }, { judul: 'Selesai', lebar: 8 }, { judul: 'Ruang', lebar: 12 }, { judul: 'Mata kuliah', lebar: 34 }, { judul: 'Kelas', lebar: 12 }, { judul: 'Pengawas', lebar: 34 }, { judul: 'Sudah presensi', lebar: 14 }],
-        baris: d.jadwal.map(j => [j.slot_id, j.tgl, j.mulai, j.selesai, j.ruang, j.mk, j.kelas, j.pengawas || '', j.hadir || '']) },
+      { nama: 'Jadwal', kolom: [{ judul: 'ID sesi', lebar: 26 }, { judul: 'Tanggal', lebar: 12 }, { judul: 'Mulai', lebar: 8 }, { judul: 'Selesai', lebar: 8 }, { judul: 'Ruang', lebar: 12 }, { judul: 'Prodi', lebar: 12 }, { judul: 'Kode MK', lebar: 10 }, { judul: 'Mata kuliah', lebar: 34 }, { judul: 'Kelas', lebar: 12 }, { judul: 'Pengawas', lebar: 34 }, { judul: 'Sudah presensi', lebar: 14 }],
+        baris: d.jadwal.map(j => [j.slot_id, j.tgl, j.mulai, j.selesai, j.ruang, j.prodi || '', j.kode || '', j.mk, j.kelas, j.pengawas || '', j.hadir || '']) },
       { nama: 'Daftar nama', kolom: [{ judul: 'Nama', lebar: 40 }, { judul: 'Jenis', lebar: 10 }, { judul: 'Unit/prodi', lebar: 18 }],
         baris: (d.kandidat || []).slice().sort((a, b) => a.nama.localeCompare(b.nama, 'id')).map(o => [o.nama, o.jenis, o.unit || '']) },
       { nama: 'Petunjuk', kolom: [{ judul: 'Petunjuk', lebar: 100 }], baris: [
@@ -2600,8 +2612,8 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
           .concat(Array.from({ length: maxHari }, (_, i) => ({ judul: 'Hari ' + (i + 1), lebar: 22 }))),
         baris: d.orang.map(o => [o.nama, o.jenis, o.unit, o.jml_hari, o.jml_sesi, o.belum_konfirmasi, o.hadir, tandaTeks(o.tanda) || (o.satu_sesi ? (o.sesi_tetap || 1) + ' sesi/hari' : '')]
           .concat(o.hari.map(h => `${h.tgl}: ${h.sesi} sesi`))) },
-      { nama: 'Jadwal lengkap', kolom: [{ judul: 'Tanggal', lebar: 12 }, { judul: 'Mulai', lebar: 8 }, { judul: 'Selesai', lebar: 8 }, { judul: 'Ruang', lebar: 12 }, { judul: 'Mata kuliah', lebar: 32 }, { judul: 'Kelas', lebar: 10 }, { judul: 'Pengawas', lebar: 30 }, { judul: 'Konfirmasi', lebar: 14 }, { judul: 'Hadir', lebar: 8 }, { judul: 'Tidak hadir', lebar: 30 }, { judul: 'Catatan pengawas', lebar: 40 }, { judul: 'EDOM diingatkan', lebar: 14 }],
-        baris: d.jadwal.map(j => [j.tgl, j.mulai, j.selesai, j.ruang, j.mk, j.kelas, j.pengawas || '(kosong)', j.konfirmasi, j.hadir, baTidakHadirTeks(j.ba_tidak_hadir, j.ba_hadir), j.ba_catatan || '', j.ba_edom || '']) },
+      { nama: 'Jadwal lengkap', kolom: [{ judul: 'Tanggal', lebar: 12 }, { judul: 'Mulai', lebar: 8 }, { judul: 'Selesai', lebar: 8 }, { judul: 'Ruang', lebar: 12 }, { judul: 'Prodi', lebar: 12 }, { judul: 'Kode MK', lebar: 10 }, { judul: 'Mata kuliah', lebar: 32 }, { judul: 'Kelas', lebar: 10 }, { judul: 'Pengawas', lebar: 30 }, { judul: 'Konfirmasi', lebar: 14 }, { judul: 'Hadir', lebar: 8 }, { judul: 'Tidak hadir', lebar: 30 }, { judul: 'Catatan pengawas', lebar: 40 }, { judul: 'EDOM diingatkan', lebar: 14 }],
+        baris: d.jadwal.map(j => [j.tgl, j.mulai, j.selesai, j.ruang, j.prodi || '', j.kode || '', j.mk, j.kelas, j.pengawas || '(kosong)', j.konfirmasi, j.hadir, baTidakHadirTeks(j.ba_tidak_hadir, j.ba_hadir), j.ba_catatan || '', j.ba_edom || '']) },
       { nama: 'Per tanggal', kolom: [{ judul: 'Tanggal', lebar: 12 }, { judul: 'Ruang-sesi', lebar: 12 }, { judul: 'Terisi', lebar: 10 }, { judul: 'Kosong', lebar: 10 }, { judul: 'Jumlah pengawas', lebar: 16 }],
         baris: d.tanggal.map(t => [t.tgl, t.total, t.terisi, t.kosong, t.pengawas]) },
     ].concat(rkSheetTambahan(d)));
