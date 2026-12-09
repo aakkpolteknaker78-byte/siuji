@@ -1339,9 +1339,9 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     S.pilihVer = m.id_mk;
     S.verJenis = m.naskah && (S.verJenis === 'naskah' || !m.soal) ? 'naskah' : 'soal';
     const pemeriksa = m.tahap_saya === 'Sesprodi' || m.peran_verif === 'pemeriksa';   // Kaprodi menggantikan Sesprodi bila tahap Sesprodi dilewati
-    const butir = pemeriksa ? S.butir : [];
+    const butir = pemeriksa ? butirUntuk(m) : [];
     const kanan = `<h2>Metadata naskah</h2>${metadataHtml(m)}
-      <h2 style="margin-top:12px">${pemeriksa ? `Checklist (${S.butir.length} butir)${m.tahap_saya === 'Kaprodi' ? ' · menggantikan Sesprodi' : ''}` : 'Tinjauan Kaprodi'}</h2>
+      <h2 style="margin-top:12px">${pemeriksa ? `Checklist (${butir.length} butir)${m.tahap_saya === 'Kaprodi' ? ' · menggantikan Sesprodi' : ''}` : 'Tinjauan Kaprodi'}</h2>
       ${butir.length ? butir.map((b, i) => `<label class="cek"><input type="checkbox" name="c${i}"> ${esc(b)}</label>`).join('') : '<p class="petunjuk">Buka Dok 1, lalu setujui atau minta revisi.</p>'}
       <label style="margin-top:10px">Catatan (wajib bila minta revisi)<textarea name="catatan" rows="3"></textarea></label>
       <p class="pesan-error" id="errVer" hidden></p>
@@ -1921,10 +1921,16 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
     } catch (x) { pesan(x.message, true); }
   }
 
+  /** Butir checklist untuk satu naskah. Dok 1 pernyataan (belum diunggah): hanya butir identitas MK, waktu, sifat ujian. */
+  function butirUntuk(m) {
+    const pernyataan = !m.soal && !!(m.dok1_menyusul && m.dok1_menyusul.pilihan);
+    return pernyataan ? S.butir.filter(b => /identitas|sifat ujian/i.test(b)) : S.butir;
+  }
+
   function formVerifikasi(m, ambil) {
     const tahap = ambil ? m.ambil_alih : m.tahap_saya;
     const pemeriksa = tahap === 'Sesprodi' || m.peran_verif === 'pemeriksa';
-    const butir = pemeriksa ? S.butir : [];
+    const butir = pemeriksa ? butirUntuk(m) : [];
     modal(`${ambil ? 'Ambil alih verifikasi' : 'Verifikasi'} · ${m.kode}`, `
       <form class="formulir" id="fVer" novalidate>
         ${ambil ? `<p class="info-kuota kuning">Anda bertindak <b>atas nama ${esc(tahap)}</b> ${esc(m.prodi)}. Alasan dan nama Anda tercatat di riwayat MK, dan ${esc(tahap)} mendapat notifikasi.</p>
