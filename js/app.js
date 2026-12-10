@@ -1463,10 +1463,18 @@ ${(d.tim_tanpa_pembuat || []).length ? `<section class="kartu" id="kartuTimTanpa
 
   function papanHtml(list) {
     return `<div class="papan">${GRUP.map(g => {
-      const isi = list.filter(m => g.st.includes(m.status || ST.BELUM));
+      const semua = list.filter(m => g.st.includes(m.status || ST.BELUM));
+      // Kolom "Siap cetak": yang sudah dicetak dipisah ke bagian sendiri (diciutkan) agar tidak tercampur
+      const pisah = g.st.includes(ST.DICETAK) && g.st.length > 1;
+      const isi = pisah ? semua.filter(m => (m.status || ST.BELUM) !== ST.DICETAK) : semua;
+      const cetak = pisah ? semua.filter(m => (m.status || ST.BELUM) === ST.DICETAK) : [];
+      const bagianCetak = cetak.length ? `<details class="sudah-cetak" style="margin-top:12px;border-top:1px dashed currentColor;padding-top:8px">
+          <summary style="cursor:pointer;font-weight:600;opacity:.8;padding:4px 0">Sudah dicetak (${cetak.length})</summary>
+          <div class="isi-kolom" style="margin-top:8px">${cetak.map(kartuPapan).join('')}</div></details>` : '';
+      const label = pisah ? 'Menunggu cetak' : '';
       return `<section class="kolom ${g.w}" aria-label="${esc(g.nama)}">
         <header><span>${esc(g.nama)}</span><span class="jml">${isi.length}</span></header>
-        <div class="isi-kolom">${isi.length ? isi.map(kartuPapan).join('') : '<p class="kosong">Tidak ada MK.</p>'}</div></section>`;
+        <div class="isi-kolom">${isi.length ? isi.map(kartuPapan).join('') : `<p class="kosong">${label ? 'Tidak ada yang menunggu cetak.' : 'Tidak ada MK.'}</p>`}</div>${bagianCetak}</section>`;
     }).join('')}</div>`;
   }
   function kartuPapan(m) {
